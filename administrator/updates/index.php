@@ -47,7 +47,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 try {
                     $result = upgrade_install_package((string) $file['tmp_name']);
-                    $message = t('updates.flash_success', ['version' => $result['version']]);
+                    $message = $result['same_version']
+                        ? t('updates.flash_same_version', ['version' => $result['version']])
+                        : t('updates.flash_success', ['version' => $result['version']]);
                     $migrationCount = count($result['migrations']);
                     if ($migrationCount > 0) {
                         $message .= ' ' . t_plural('updates.flash_migrations', $migrationCount);

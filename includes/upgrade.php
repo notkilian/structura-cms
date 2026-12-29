@@ -387,8 +387,8 @@ function upgrade_inspect_archive(StructuraUpgradeZip $zip): array
         throw new RuntimeException(t('updates.error_manifest_invalid'));
     }
 
-    if (version_compare($version, STRUCTURA_VERSION, '<=')) {
-        throw new RuntimeException(t('updates.error_not_newer', ['version' => $version, 'current' => STRUCTURA_VERSION]));
+    if (version_compare($version, STRUCTURA_VERSION, '<')) {
+        throw new RuntimeException(t('updates.error_downgrade', ['version' => $version, 'current' => STRUCTURA_VERSION]));
     }
     if ($minVersion !== null && version_compare(STRUCTURA_VERSION, $minVersion, '<')) {
         throw new RuntimeException(t('updates.error_min_version', ['version' => $version, 'min' => $minVersion, 'current' => STRUCTURA_VERSION]));
@@ -530,7 +530,7 @@ function upgrade_restore_files(array $coreFiles, array $existed, string $backupD
  * überschreiben, SQL-Migrationen ausführen. Bei einem Fehler werden die
  * bisherigen Dateien wiederhergestellt.
  *
- * @return array{version: string, migrations: list<string>}
+ * @return array{version: string, migrations: list<string>, same_version: bool}
  */
 function upgrade_install_package(string $zipPath): array
 {
@@ -561,6 +561,7 @@ function upgrade_install_package(string $zipPath): array
 
     try {
         $package = upgrade_inspect_archive($zip);
+        $sameVersion = version_compare($package['manifest']['version'], STRUCTURA_VERSION, '==');
 
         if (!mkdir($stageDir, 0700, true) && !is_dir($stageDir)) {
             throw new RuntimeException(t('updates.error_temp_dir'));
@@ -690,6 +691,7 @@ function upgrade_install_package(string $zipPath): array
         return [
             'version' => $package['manifest']['version'],
             'migrations' => $appliedMigrations,
+            'same_version' => $sameVersion,
         ];
     } finally {
         if ($zipOpen) {
