@@ -237,28 +237,28 @@ function post_validate_input(array $input, ?int $editingId = null): array
     };
 
     if ($title === '') {
-        $addError('title', 'Bitte geben Sie einen Titel ein.');
+        $addError('title', t('validation.title_required'));
     } elseif (mb_strlen($title, 'UTF-8') > POST_TITLE_MAX) {
-        $addError('title', 'Der Titel darf höchstens ' . POST_TITLE_MAX . ' Zeichen lang sein.');
+        $addError('title', t('validation.title_long', ['max' => POST_TITLE_MAX]));
     }
 
     if (mb_strlen($content, 'UTF-8') > POST_CONTENT_MAX) {
-        $addError('content', 'Der Inhalt ist zu lang (maximal ' . number_format(POST_CONTENT_MAX, 0, ',', '.') . ' Zeichen).');
+        $addError('content', t('validation.content_long', ['max' => format_number(POST_CONTENT_MAX)]));
     }
 
     if (!in_array($rawPublished, ['0', '1'], true)) {
-        $addError('published', 'Bitte wählen Sie einen gültigen Status (Entwurf oder veröffentlicht).');
+        $addError('published', t('validation.status_invalid'));
     }
 
     $slug = '';
     if ($slugRaw !== '') {
         $slug = slugify($slugRaw);
         if ($slug === '') {
-            $addError('slug', 'Der Slug enthält keine verwendbaren Zeichen. Erlaubt sind Buchstaben, Zahlen und Bindestriche.');
+            $addError('slug', t('validation.slug_invalid'));
         } elseif (strlen($slug) > POST_SLUG_MAX) {
-            $addError('slug', 'Der Slug darf höchstens ' . POST_SLUG_MAX . ' Zeichen lang sein.');
+            $addError('slug', t('validation.slug_long', ['max' => POST_SLUG_MAX]));
         } elseif (slug_exists($slug, $editingId)) {
-            $addError('slug', 'Der Slug „' . $slug . '“ wird bereits von einem anderen Beitrag verwendet.');
+            $addError('slug', t('validation.slug_taken', ['slug' => $slug]));
         }
     } else {
         $slug = slugify($title);
@@ -267,7 +267,7 @@ function post_validate_input(array $input, ?int $editingId = null): array
         }
         if ($slug === '') {
             if ($title !== '') {
-                $addError('slug', 'Aus dem Titel konnte kein Slug erzeugt werden. Bitte geben Sie einen Slug an (z. B. „mein-beitrag“).');
+                $addError('slug', t('validation.slug_from_title'));
             }
         } else {
             $slug = post_unique_slug($slug, $editingId);

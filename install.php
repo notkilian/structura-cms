@@ -10,6 +10,8 @@ declare(strict_types=1);
  *
  * Nach erfolgreicher Installation sperrt sich der Assistent selbst:
  * Sobald includes/config.php existiert, ist er nicht mehr ausführbar.
+ * Die Sprache lässt sich auf jeder Seite oben rechts umstellen; die gewählte
+ * Sprache wird als Website-Sprache in der Datenbank gespeichert.
  */
 
 require __DIR__ . '/includes/bootstrap.php';
@@ -17,12 +19,20 @@ require __DIR__ . '/includes/schema.php';
 structura_session_start();
 send_security_headers(false, true);
 
-const INSTALL_STEPS = [
-    '1' => 'Systemprüfung',
-    '2' => 'Datenbank',
-    '3' => 'Administrator',
-    '4' => 'Abschluss',
-];
+/**
+ * Namen der Installationsschritte in der aktuellen Sprache.
+ *
+ * @return array<string, string>
+ */
+function install_steps(): array
+{
+    return [
+        '1' => t('install.step_1'),
+        '2' => t('install.step_2'),
+        '3' => t('install.step_3'),
+        '4' => t('install.step_4'),
+    ];
+}
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen des Installationsassistenten
@@ -53,26 +63,24 @@ function install_requirements(): array
 
     return [
         [
-            'label' => 'PHP 8.3 oder neuer',
+            'label' => t('install.req_php'),
             'ok' => version_compare(PHP_VERSION, '8.3.0', '>='),
-            'detail' => 'Erkannt: PHP ' . PHP_VERSION,
+            'detail' => t('install.req_php_detail', ['version' => PHP_VERSION]),
         ],
         [
-            'label' => 'PDO mit MySQL-Treiber (pdo_mysql)',
+            'label' => t('install.req_pdo'),
             'ok' => $pdo,
-            'detail' => $pdo ? 'PDO und pdo_mysql sind verfügbar.' : 'Die PHP-Erweiterung pdo_mysql muss aktiviert sein.',
+            'detail' => $pdo ? t('install.req_pdo_ok') : t('install.req_pdo_missing'),
         ],
         [
-            'label' => 'mbstring-Erweiterung',
+            'label' => t('install.req_mb'),
             'ok' => $mb,
-            'detail' => $mb ? 'mbstring ist verfügbar.' : 'Die PHP-Erweiterung mbstring muss aktiviert sein.',
+            'detail' => $mb ? t('install.req_mb_ok') : t('install.req_mb_missing'),
         ],
         [
-            'label' => 'Verzeichnis includes/ beschreibbar',
+            'label' => t('install.req_writable'),
             'ok' => $writable,
-            'detail' => $writable
-                ? 'Die Konfigurationsdatei kann geschrieben werden.'
-                : 'includes/ muss für den Webserver beschreibbar sein (für includes/config.php).',
+            'detail' => $writable ? t('install.req_writable_ok') : t('install.req_writable_missing'),
         ],
     ];
 }
@@ -101,11 +109,11 @@ function install_db_error(PDOException $exception): string
     $driverCode = (int) ($exception->errorInfo[1] ?? 0);
 
     return match ($driverCode) {
-        1045 => 'Zugriff verweigert: Der Benutzername oder das Passwort für die Datenbank ist nicht korrekt.',
-        1049 => 'Die angegebene Datenbank existiert nicht. Bitte legen Sie sie zuerst an (z. B. über die Verwaltung Ihres Hosters).',
-        2002, 2005 => 'Der Datenbankserver ist nicht erreichbar. Bitte prüfen Sie Host und Port.',
-        2006, 2013 => 'Die Verbindung zum Datenbankserver wurde unterbrochen. Bitte prüfen Sie Host und Port.',
-        default => 'Die Datenbankverbindung ist fehlgeschlagen: ' . $exception->getMessage(),
+        1045 => t('install.db_error_1045'),
+        1049 => t('install.db_error_1049'),
+        2002, 2005 => t('install.db_error_2002'),
+        2006, 2013 => t('install.db_error_2006'),
+        default => t('install.db_error_default', ['message' => $exception->getMessage()]),
     };
 }
 
@@ -134,19 +142,19 @@ function install_write_config(array $config): void
     $dir = dirname($file);
 
     if (!is_writable($dir)) {
-        throw new RuntimeException('Das Verzeichnis includes/ ist nicht beschreibbar. Die Konfigurationsdatei konnte nicht angelegt werden.');
+        throw new RuntimeException(t('install.err_dir_writable'));
     }
 
     $tempFile = $file . '.tmp-' . bin2hex(random_bytes(4));
     $written = @file_put_contents($tempFile, install_config_content($config), LOCK_EX);
     if ($written === false) {
-        throw new RuntimeException('Die Konfigurationsdatei konnte nicht geschrieben werden. Bitte prüfen Sie die Schreibrechte von includes/.');
+        throw new RuntimeException(t('install.err_config_write'));
     }
 
     @chmod($tempFile, 0640);
     if (!@rename($tempFile, $file)) {
         @unlink($tempFile);
-        throw new RuntimeException('Die Konfigurationsdatei konnte nicht gespeichert werden. Bitte prüfen Sie die Schreibrechte von includes/.');
+        throw new RuntimeException(t('install.err_config_save'));
     }
 
     if (function_exists('opcache_invalidate')) {
@@ -156,19 +164,20 @@ function install_write_config(array $config): void
 
 function install_step_bar(?string $current): void
 {
-    if ($current === null || !isset(INSTALL_STEPS[$current])) {
+    $steps = install_steps();
+    if ($current === null || !isset($steps[$current])) {
         return;
     }
 
-    $keys = array_map('strval', array_keys(INSTALL_STEPS));
+    $keys = array_map('strval', array_keys($steps));
     $currentIndex = array_search($current, $keys, true);
     if ($currentIndex === false) {
         return;
     }
 
-    echo '<ol class="setup-steps" aria-label="Installationsschritte">';
+    echo '<ol class="setup-steps" aria-label="' . e(t('install.steps_aria')) . '">';
     $position = 0;
-    foreach (INSTALL_STEPS as $key => $label) {
+    foreach ($steps as $key => $label) {
         $state = $position < $currentIndex ? 'done' : ($position === $currentIndex ? 'current' : 'upcoming');
         echo '<li class="setup-step is-' . $state . '"' . ($state === 'current' ? ' aria-current="step"' : '') . '>';
         echo '<span class="setup-step-num">' . ($state === 'done' ? svg_icon('check-circle', 16) : e((string) $key)) . '</span>';
@@ -183,11 +192,11 @@ function install_page_start(string $title, ?string $currentStep): void
 {
     $cssHref = install_link('administrator/assets/css/admin.css');
     ?><!doctype html>
-<html lang="de">
+<html lang="<?= e(language_html_code()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($title) ?> – Structura Installation</title>
+    <title><?= e($title) ?> – Structura <?= e(t('install.topbar_label')) ?></title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="<?= e(install_link('public/assets/images/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e($cssHref) ?>">
@@ -202,7 +211,10 @@ function install_page_start(string $title, ?string $currentStep): void
                 <span class="brand-tag">CMS</span>
             </span>
         </div>
-        <span class="setup-topbar-label">Installation</span>
+        <div class="setup-topbar-right">
+            <span class="setup-topbar-label"><?= e(t('install.topbar_label')) ?></span>
+            <?= language_switcher('lang-switch--setup') ?>
+        </div>
     </div>
 </header>
 <main class="setup-wrap">
@@ -220,7 +232,7 @@ function install_page_end(): void
     ?>
         </div>
     </div>
-    <p class="setup-footer">Structura CMS, Version <?= e(STRUCTURA_VERSION) ?>, Installationsassistent</p>
+    <p class="setup-footer"><?= e(t('install.footer', ['version' => STRUCTURA_VERSION])) ?></p>
 </main>
 </body>
 </html>
@@ -239,7 +251,7 @@ function install_error_box(array $errors): void
     <div class="alert alert-error" role="alert">
         <span class="alert-icon"><?= svg_icon('alert', 18) ?></span>
         <div class="alert-body">
-            <p class="alert-title">Bitte prüfen Sie Ihre Angaben:</p>
+            <p class="alert-title"><?= e(t('install.review')) ?></p>
             <ul class="error-list">
                 <?php foreach ($errors as $error): ?>
                     <li><?= e($error) ?></li>
@@ -253,20 +265,20 @@ function install_error_box(array $errors): void
 function install_render_locked(): never
 {
     http_response_code(403);
-    install_page_start('Installation gesperrt', null);
+    install_page_start(t('install.locked_title'), null);
     ?>
     <div class="setup-result">
         <span class="setup-result-icon setup-result-icon--neutral"><?= svg_icon('lock', 28) ?></span>
-        <h2 class="setup-result-title">Structura ist bereits installiert</h2>
-        <p class="setup-result-text">Der Installationsassistent ist gesperrt, damit die vorhandene Installation nicht verändert wird. Die Sperre bleibt aktiv, solange die Datei <code>includes/config.php</code> vorhanden ist.</p>
+        <h2 class="setup-result-title"><?= e(t('install.locked_heading')) ?></h2>
+        <p class="setup-result-text"><?= e(t('install.locked_text_a')) ?><code>includes/config.php</code><?= e(t('install.locked_text_b')) ?></p>
     </div>
     <div class="setup-actions">
-        <a class="btn btn-primary" href="<?= e(install_link('administrator/')) ?>">Zur Administration</a>
-        <a class="btn btn-secondary" href="<?= e(install_link('')) ?>">Zur Website</a>
+        <a class="btn btn-primary" href="<?= e(install_link('administrator/')) ?>"><?= e(t('install.goto_admin')) ?></a>
+        <a class="btn btn-secondary" href="<?= e(install_link('')) ?>"><?= e(t('install.goto_site')) ?></a>
     </div>
     <div class="alert alert-info setup-note">
         <span class="alert-icon"><?= svg_icon('info', 18) ?></span>
-        <p class="alert-text">Für eine Neuinstallation entfernen Sie zuerst <code>includes/config.php</code> und leeren Sie die betroffene Datenbank.</p>
+        <p class="alert-text"><?= e(t('install.locked_note_a')) ?><code>includes/config.php</code><?= e(t('install.locked_note_b')) ?></p>
     </div>
     <?php
     install_page_end();
@@ -274,7 +286,7 @@ function install_render_locked(): never
 }
 
 /**
- * @param array{base_path: string, site_title: string, admin_username: string, db_name: string} $summary
+ * @param array{base_path: string, site_title: string, admin_username: string, db_name: string, language: string} $summary
  */
 function install_render_success(array $summary): never
 {
@@ -282,33 +294,34 @@ function install_render_success(array $summary): never
     $siteUrl = $base . '/';
     $adminUrl = $base . '/administrator/';
 
-    install_page_start('Installation abgeschlossen', null);
+    install_page_start(t('install.done_title'), null);
     ?>
     <div class="setup-result">
         <span class="setup-result-icon setup-result-icon--success"><?= svg_icon('check-circle', 28) ?></span>
-        <h2 class="setup-result-title">Structura wurde erfolgreich installiert</h2>
-        <p class="setup-result-text">Die Datenbanktabellen wurden angelegt, das Administratorkonto und die Grundeinstellungen wurden gespeichert.</p>
+        <h2 class="setup-result-title"><?= e(t('install.done_heading')) ?></h2>
+        <p class="setup-result-text"><?= e(t('install.done_text')) ?></p>
     </div>
 
     <dl class="detail-list setup-summary">
-        <div><dt>Website</dt><dd><?= e($summary['site_title']) ?></dd></div>
-        <div><dt>Datenbank</dt><dd><?= e($summary['db_name']) ?></dd></div>
-        <div><dt>Administrator</dt><dd><?= e($summary['admin_username']) ?></dd></div>
-        <div><dt>Konfiguration</dt><dd>includes/config.php</dd></div>
+        <div><dt><?= e(t('install.sum_site')) ?></dt><dd><?= e($summary['site_title']) ?></dd></div>
+        <div><dt><?= e(t('install.sum_db')) ?></dt><dd><?= e($summary['db_name']) ?></dd></div>
+        <div><dt><?= e(t('install.sum_admin')) ?></dt><dd><?= e($summary['admin_username']) ?></dd></div>
+        <div><dt><?= e(t('install.sum_language')) ?></dt><dd><?= e(language_name((string) ($summary['language'] ?? ''))) ?></dd></div>
+        <div><dt><?= e(t('install.sum_config')) ?></dt><dd>includes/config.php</dd></div>
     </dl>
 
     <div class="setup-actions">
-        <a class="btn btn-primary" href="<?= e($adminUrl) ?>">Zur Administration</a>
-        <a class="btn btn-secondary" href="<?= e($siteUrl) ?>">Zur Website</a>
+        <a class="btn btn-primary" href="<?= e($adminUrl) ?>"><?= e(t('install.goto_admin')) ?></a>
+        <a class="btn btn-secondary" href="<?= e($siteUrl) ?>"><?= e(t('install.goto_site')) ?></a>
     </div>
 
     <div class="alert alert-warning setup-note">
         <span class="alert-icon"><?= svg_icon('alert', 18) ?></span>
         <div class="alert-body">
-            <p class="alert-title">Sicherheitshinweise</p>
+            <p class="alert-title"><?= e(t('install.sec_title')) ?></p>
             <ul class="setup-list">
-                <li>Löschen oder benennen Sie <code>install.php</code> um. Der Installer ist bereits durch <code>includes/config.php</code> gesperrt, ein Entfernen der Datei erhöht die Sicherheit zusätzlich.</li>
-                <li>Die Zugangsdaten liegen in <code>includes/config.php</code>. Das Verzeichnis <code>includes/</code> ist per <code>.htaccess</code> vor direktem Zugriff geschützt.</li>
+                <li><?= t_code('install.sec_1', ['installer' => 'install.php', 'config' => 'includes/config.php']) ?></li>
+                <li><?= t_code('install.sec_2', ['config' => 'includes/config.php', 'dir' => 'includes/', 'htaccess' => '.htaccess']) ?></li>
             </ul>
         </div>
     </div>
@@ -335,12 +348,13 @@ if (is_file(STRUCTURA_CONFIG_FILE)) {
 // Zustand und Verarbeitung
 // ---------------------------------------------------------------------------
 
+$steps = install_steps();
 $draft = isset($_SESSION['install_draft']) && is_array($_SESSION['install_draft']) ? $_SESSION['install_draft'] : [];
 $requirements = install_requirements();
 $requirementsOk = !in_array(false, array_column($requirements, 'ok'), true);
 
 $step = is_string($_GET['step'] ?? null) ? $_GET['step'] : '1';
-if (!isset(INSTALL_STEPS[$step])) {
+if (!isset($steps[$step])) {
     $step = '1';
 }
 
@@ -350,15 +364,15 @@ $form = [];
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $step = post_string('step', '1');
-    if (!isset(INSTALL_STEPS[$step])) {
+    if (!isset($steps[$step])) {
         $step = '1';
     }
 
     if (!csrf_valid()) {
-        $errors[] = 'Das Sicherheitstoken ist ungültig oder abgelaufen. Bitte senden Sie das Formular erneut ab.';
+        $errors[] = t('install.error_csrf');
     } elseif ($step === '1') {
         if (!$requirementsOk) {
-            $errors[] = 'Bitte beheben Sie zuerst die aufgeführten Punkte.';
+            $errors[] = t('install.error_req_first');
         } else {
             redirect('install.php?step=2');
         }
@@ -372,20 +386,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $password = post_string('password');
 
         if ($form['host'] === '' || preg_match('/^[A-Za-z0-9][A-Za-z0-9.\-]*$/', $form['host']) !== 1) {
-            $fieldErrors['host'] = 'Bitte geben Sie einen gültigen Hostnamen oder eine IP-Adresse an (ohne Port), z. B. localhost oder 127.0.0.1.';
+            $fieldErrors['host'] = t('install.error_host');
         }
         if (!ctype_digit($form['port']) || (int) $form['port'] < 1 || (int) $form['port'] > 65535) {
-            $fieldErrors['port'] = 'Der Port muss eine Zahl zwischen 1 und 65535 sein (Standard: 3306).';
+            $fieldErrors['port'] = t('install.error_port');
         }
         if ($form['name'] === '' || preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $form['name']) !== 1) {
-            $fieldErrors['name'] = 'Bitte geben Sie einen gültigen Datenbanknamen an (Buchstaben, Zahlen, Bindestrich, Unterstrich).';
+            $fieldErrors['name'] = t('install.error_db_name');
         }
         if ($form['user'] === '' || preg_match('/^[A-Za-z0-9_.\-]{1,80}$/', $form['user']) !== 1) {
-            $fieldErrors['user'] = 'Bitte geben Sie einen gültigen Datenbank-Benutzernamen an.';
+            $fieldErrors['user'] = t('install.error_db_user');
         }
 
         if ($fieldErrors !== []) {
-            $errors[] = 'Die Datenbankverbindung konnte nicht geprüft werden, da einige Angaben fehlen oder ungültig sind.';
+            $errors[] = t('install.error_db_general');
         } else {
             $connectionData = [
                 'host' => $form['host'],
@@ -418,25 +432,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $passwordConfirm = post_string('password_confirm');
 
         if (preg_match('/^[A-Za-z0-9._\-]{3,50}$/', $form['username']) !== 1) {
-            $fieldErrors['username'] = 'Der Benutzername muss 3 bis 50 Zeichen lang sein. Erlaubt sind Buchstaben, Zahlen, Punkt, Bindestrich und Unterstrich.';
+            $fieldErrors['username'] = t('install.error_username');
         }
         if (mb_strlen($password, 'UTF-8') < 8) {
-            $fieldErrors['password'] = 'Das Passwort muss mindestens 8 Zeichen lang sein.';
+            $fieldErrors['password'] = t('install.error_password_short');
         } elseif (strlen($password) > 72) {
-            $fieldErrors['password'] = 'Das Passwort darf höchstens 72 Zeichen lang sein.';
+            $fieldErrors['password'] = t('install.error_password_long');
         }
         if ($passwordConfirm === '') {
-            $fieldErrors['password_confirm'] = 'Bitte wiederholen Sie das Passwort.';
+            $fieldErrors['password_confirm'] = t('install.error_password_confirm_required');
         } elseif ($passwordConfirm !== $password) {
-            $fieldErrors['password_confirm'] = 'Die Passwortwiederholung stimmt nicht mit dem Passwort überein.';
+            $fieldErrors['password_confirm'] = t('install.error_password_confirm_mismatch');
         }
         if ($form['site_title'] === '') {
-            $fieldErrors['site_title'] = 'Bitte geben Sie einen Website-Titel ein.';
+            $fieldErrors['site_title'] = t('settings.error_title_required');
         } elseif (mb_strlen($form['site_title'], 'UTF-8') > 120) {
-            $fieldErrors['site_title'] = 'Der Website-Titel darf höchstens 120 Zeichen lang sein.';
+            $fieldErrors['site_title'] = t('settings.error_title_long');
         }
         if (mb_strlen($form['site_tagline'], 'UTF-8') > 250) {
-            $fieldErrors['site_tagline'] = 'Die Kurzbeschreibung darf höchstens 250 Zeichen lang sein.';
+            $fieldErrors['site_tagline'] = t('settings.error_tagline_long');
         }
 
         $passwordHash = $password !== '' ? password_hash($password, PASSWORD_DEFAULT) : '';
@@ -454,14 +468,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $_SESSION['install_draft'] = $draft;
             redirect('install.php?step=4');
         }
-        $errors[] = 'Bitte prüfen Sie die markierten Felder.';
+        $errors[] = t('install.error_fields');
     } elseif ($step === '4') {
         if (empty($draft['db']) || empty($draft['admin']) || empty($draft['site'])) {
             redirect('install.php?step=1');
         }
 
         if (!$requirementsOk) {
-            $errors[] = 'Die Systemvoraussetzungen sind nicht erfüllt. Bitte beheben Sie zuerst die Punkte aus Schritt 1.';
+            $errors[] = t('install.error_req_missing');
         } else {
             try {
                 $pdo = install_connect($draft['db']);
@@ -479,15 +493,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         && (string) $existingUsers[0]['username'] === (string) $draft['admin']['username']
                         && hash_equals((string) $existingUsers[0]['password_hash'], (string) $draft['admin']['password_hash']);
                     if (!$sameAdmin) {
-                        throw new RuntimeException('In der Datenbank sind bereits Benutzerkonten vorhanden. Die Installation wurde nicht verändert. Bitte verwenden Sie eine leere Datenbank.');
+                        throw new RuntimeException(t('install.err_users_exist'));
                     }
                 }
 
+                $installLanguage = current_language();
                 $saveSetting = $pdo->prepare(
                     'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?'
                 );
-                foreach (['site_title' => $draft['site']['site_title'], 'site_tagline' => $draft['site']['site_tagline']] as $key => $value) {
-                    $saveSetting->execute([$key, (string) $value, (string) $value]);
+                $settingsToSave = [
+                    'site_title' => (string) $draft['site']['site_title'],
+                    'site_tagline' => (string) $draft['site']['site_tagline'],
+                    'site_language' => $installLanguage,
+                ];
+                foreach ($settingsToSave as $key => $value) {
+                    $saveSetting->execute([$key, $value, $value]);
                 }
 
                 $basePath = install_base();
@@ -514,6 +534,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'site_title' => (string) $draft['site']['site_title'],
                     'admin_username' => (string) $draft['admin']['username'],
                     'db_name' => (string) $draft['db']['name'],
+                    'language' => $installLanguage,
                 ];
                 unset($_SESSION['install_draft'], $_SESSION['csrf_token']);
                 session_regenerate_id(true);
@@ -541,7 +562,7 @@ ob_start();
 switch ($step) {
     case '1':
         ?>
-        <p class="setup-lead">Prüfen Sie, ob Ihr Server alle Voraussetzungen für Structura erfüllt.</p>
+        <p class="setup-lead"><?= e(t('install.lead_1')) ?></p>
         <?php install_error_box($errors); ?>
         <ul class="check-list">
             <?php foreach ($requirements as $requirement): ?>
@@ -551,20 +572,20 @@ switch ($step) {
                         <span class="check-label"><?= e($requirement['label']) ?></span>
                         <span class="check-detail"><?= e($requirement['detail']) ?></span>
                     </span>
-                    <span class="badge <?= $requirement['ok'] ? 'badge-published' : 'badge-failed' ?>"><?= e($requirement['ok'] ? 'Erfüllt' : 'Fehlt') ?></span>
+                    <span class="badge <?= $requirement['ok'] ? 'badge-published' : 'badge-failed' ?>"><?= e($requirement['ok'] ? t('install.req_ok') : t('install.req_missing')) ?></span>
                 </li>
             <?php endforeach; ?>
         </ul>
         <?php if (!$requirementsOk): ?>
             <div class="alert alert-warning">
                 <span class="alert-icon"><?= svg_icon('alert', 18) ?></span>
-                <p class="alert-text">Ohne die erfüllten Voraussetzungen kann die Installation nicht fortgesetzt werden. Korrigieren Sie die Punkte oben und laden Sie diese Seite danach neu.</p>
+                <p class="alert-text"><?= e(t('install.req_warning')) ?></p>
             </div>
         <?php endif; ?>
         <form class="setup-actions" method="post" action="<?= e(install_link('install.php')) ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="step" value="1">
-            <button type="submit" class="btn btn-primary"<?= $requirementsOk ? '' : ' disabled' ?>>Weiter zur Datenbank</button>
+            <button type="submit" class="btn btn-primary"<?= $requirementsOk ? '' : ' disabled' ?>><?= e(t('install.next_db')) ?></button>
         </form>
         <?php
         break;
@@ -580,25 +601,25 @@ switch ($step) {
         }
         $form += ['host' => 'localhost', 'port' => '3306', 'name' => '', 'user' => ''];
         ?>
-        <p class="setup-lead">Geben Sie die Zugangsdaten Ihrer MySQL- oder MariaDB-Datenbank an. Die Verbindung wird vor dem nächsten Schritt getestet.</p>
+        <p class="setup-lead"><?= e(t('install.lead_2')) ?></p>
         <?php install_error_box($errors); ?>
         <form class="setup-form" method="post" action="<?= e(install_link('install.php')) ?>" novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="step" value="2">
             <div class="form-row">
                 <div class="form-group form-group--grow">
-                    <label for="db-host">Host <span class="req" aria-hidden="true">*</span></label>
+                    <label for="db-host"><?= e(t('install.db_host')) ?> <span class="req" aria-hidden="true">*</span></label>
                     <input class="form-control<?= isset($fieldErrors['host']) ? ' is-invalid' : '' ?>" type="text" id="db-host" name="host"
                            value="<?= e($form['host']) ?>" maxlength="253" required autocomplete="off" spellcheck="false"
                            <?= isset($fieldErrors['host']) ? 'aria-invalid="true" aria-describedby="db-host-error"' : 'aria-describedby="db-host-hint"' ?>>
                     <?php if (isset($fieldErrors['host'])): ?>
                         <p class="form-error" id="db-host-error"><?= e($fieldErrors['host']) ?></p>
                     <?php else: ?>
-                        <p class="form-hint" id="db-host-hint">Meist <code>localhost</code> oder eine IP-Adresse wie <code>127.0.0.1</code>.</p>
+                        <p class="form-hint" id="db-host-hint"><?= t_code('install.db_host_hint', ['localhost' => 'localhost', 'ip' => '127.0.0.1']) ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="form-group form-group--port">
-                    <label for="db-port">Port <span class="req" aria-hidden="true">*</span></label>
+                    <label for="db-port"><?= e(t('install.db_port')) ?> <span class="req" aria-hidden="true">*</span></label>
                     <input class="form-control<?= isset($fieldErrors['port']) ? ' is-invalid' : '' ?>" type="text" id="db-port" name="port"
                            value="<?= e($form['port']) ?>" maxlength="5" inputmode="numeric" required autocomplete="off"
                            <?= isset($fieldErrors['port']) ? 'aria-invalid="true" aria-describedby="db-port-error"' : '' ?>>
@@ -608,18 +629,18 @@ switch ($step) {
                 </div>
             </div>
             <div class="form-group">
-                <label for="db-name">Datenbankname <span class="req" aria-hidden="true">*</span></label>
+                <label for="db-name"><?= e(t('install.db_name')) ?> <span class="req" aria-hidden="true">*</span></label>
                 <input class="form-control<?= isset($fieldErrors['name']) ? ' is-invalid' : '' ?>" type="text" id="db-name" name="name"
                        value="<?= e($form['name']) ?>" maxlength="64" required autocomplete="off" spellcheck="false"
                        <?= isset($fieldErrors['name']) ? 'aria-invalid="true" aria-describedby="db-name-error"' : 'aria-describedby="db-name-hint"' ?>>
                 <?php if (isset($fieldErrors['name'])): ?>
                     <p class="form-error" id="db-name-error"><?= e($fieldErrors['name']) ?></p>
                 <?php else: ?>
-                    <p class="form-hint" id="db-name-hint">Die Datenbank muss bereits existieren und leer sein.</p>
+                    <p class="form-hint" id="db-name-hint"><?= e(t('install.db_name_hint')) ?></p>
                 <?php endif; ?>
             </div>
             <div class="form-group">
-                <label for="db-user">Benutzername <span class="req" aria-hidden="true">*</span></label>
+                <label for="db-user"><?= e(t('install.db_user')) ?> <span class="req" aria-hidden="true">*</span></label>
                 <input class="form-control<?= isset($fieldErrors['user']) ? ' is-invalid' : '' ?>" type="text" id="db-user" name="user"
                        value="<?= e($form['user']) ?>" maxlength="80" required autocomplete="off" spellcheck="false" autocapitalize="none"
                        <?= isset($fieldErrors['user']) ? 'aria-invalid="true" aria-describedby="db-user-error"' : '' ?>>
@@ -628,13 +649,13 @@ switch ($step) {
                 <?php endif; ?>
             </div>
             <div class="form-group">
-                <label for="db-password">Passwort</label>
+                <label for="db-password"><?= e(t('install.db_password')) ?></label>
                 <input class="form-control" type="password" id="db-password" name="password" autocomplete="off">
-                <p class="form-hint">Das Passwort wird nicht erneut angezeigt.</p>
+                <p class="form-hint"><?= e(t('install.db_password_hint')) ?></p>
             </div>
             <div class="setup-actions">
-                <button type="submit" class="btn btn-primary">Verbindung testen und weiter</button>
-                <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=1')) ?>">Zurück</a>
+                <button type="submit" class="btn btn-primary"><?= e(t('install.db_submit')) ?></button>
+                <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=1')) ?>"><?= e(t('common.back')) ?></a>
             </div>
         </form>
         <?php
@@ -650,38 +671,38 @@ switch ($step) {
         }
         $form += ['username' => 'admin', 'site_title' => '', 'site_tagline' => ''];
         ?>
-        <p class="setup-lead">Legen Sie das Administratorkonto an und geben Sie die Grundeinstellungen Ihrer Website ein.</p>
+        <p class="setup-lead"><?= e(t('install.lead_3')) ?></p>
         <?php install_error_box($errors); ?>
         <form class="setup-form" method="post" action="<?= e(install_link('install.php')) ?>" novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="step" value="3">
             <fieldset class="setup-fieldset">
-                <legend>Administratorkonto</legend>
+                <legend><?= e(t('install.admin_legend')) ?></legend>
                 <div class="form-group">
-                    <label for="admin-username">Benutzername <span class="req" aria-hidden="true">*</span></label>
+                    <label for="admin-username"><?= e(t('login.username')) ?> <span class="req" aria-hidden="true">*</span></label>
                     <input class="form-control<?= isset($fieldErrors['username']) ? ' is-invalid' : '' ?>" type="text" id="admin-username" name="username"
                            value="<?= e($form['username']) ?>" maxlength="50" required autocomplete="username" autocapitalize="none" spellcheck="false"
                            <?= isset($fieldErrors['username']) ? 'aria-invalid="true" aria-describedby="admin-username-error"' : 'aria-describedby="admin-username-hint"' ?>>
                     <?php if (isset($fieldErrors['username'])): ?>
                         <p class="form-error" id="admin-username-error"><?= e($fieldErrors['username']) ?></p>
                     <?php else: ?>
-                        <p class="form-hint" id="admin-username-hint">3 bis 50 Zeichen: Buchstaben, Zahlen, Punkt, Bindestrich, Unterstrich.</p>
+                        <p class="form-hint" id="admin-username-hint"><?= e(t('install.username_hint')) ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="form-row">
                     <div class="form-group form-group--grow">
-                        <label for="admin-password">Passwort <span class="req" aria-hidden="true">*</span></label>
+                        <label for="admin-password"><?= e(t('login.password')) ?> <span class="req" aria-hidden="true">*</span></label>
                         <input class="form-control<?= isset($fieldErrors['password']) ? ' is-invalid' : '' ?>" type="password" id="admin-password" name="password"
                                autocomplete="new-password" required
                                <?= isset($fieldErrors['password']) ? 'aria-invalid="true" aria-describedby="admin-password-error"' : 'aria-describedby="admin-password-hint"' ?>>
                         <?php if (isset($fieldErrors['password'])): ?>
                             <p class="form-error" id="admin-password-error"><?= e($fieldErrors['password']) ?></p>
                         <?php else: ?>
-                            <p class="form-hint" id="admin-password-hint">Mindestens 8 Zeichen.</p>
+                            <p class="form-hint" id="admin-password-hint"><?= e(t('install.password_hint')) ?></p>
                         <?php endif; ?>
                     </div>
                     <div class="form-group form-group--grow">
-                        <label for="admin-password-confirm">Passwort wiederholen <span class="req" aria-hidden="true">*</span></label>
+                        <label for="admin-password-confirm"><?= e(t('install.password_confirm')) ?> <span class="req" aria-hidden="true">*</span></label>
                         <input class="form-control<?= isset($fieldErrors['password_confirm']) ? ' is-invalid' : '' ?>" type="password" id="admin-password-confirm" name="password_confirm"
                                autocomplete="new-password" required
                                <?= isset($fieldErrors['password_confirm']) ? 'aria-invalid="true" aria-describedby="admin-password-confirm-error"' : '' ?>>
@@ -693,34 +714,34 @@ switch ($step) {
             </fieldset>
 
             <fieldset class="setup-fieldset">
-                <legend>Website</legend>
+                <legend><?= e(t('install.site_legend')) ?></legend>
                 <div class="form-group">
-                    <label for="site-title">Website-Titel <span class="req" aria-hidden="true">*</span></label>
+                    <label for="site-title"><?= e(t('settings.site_title_label')) ?> <span class="req" aria-hidden="true">*</span></label>
                     <input class="form-control<?= isset($fieldErrors['site_title']) ? ' is-invalid' : '' ?>" type="text" id="site-title" name="site_title"
                            value="<?= e($form['site_title']) ?>" maxlength="120" required
                            <?= isset($fieldErrors['site_title']) ? 'aria-invalid="true" aria-describedby="site-title-error"' : 'aria-describedby="site-title-hint"' ?>>
                     <?php if (isset($fieldErrors['site_title'])): ?>
                         <p class="form-error" id="site-title-error"><?= e($fieldErrors['site_title']) ?></p>
                     <?php else: ?>
-                        <p class="form-hint" id="site-title-hint">Erscheint im Kopfbereich der Website und im Browser-Titel.</p>
+                        <p class="form-hint" id="site-title-hint"><?= e(t('install.site_title_hint')) ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="form-group">
-                    <label for="site-tagline">Kurzbeschreibung</label>
+                    <label for="site-tagline"><?= e(t('settings.tagline_label')) ?></label>
                     <textarea class="form-control<?= isset($fieldErrors['site_tagline']) ? ' is-invalid' : '' ?>" id="site-tagline" name="site_tagline"
                               rows="2" maxlength="250"
                               <?= isset($fieldErrors['site_tagline']) ? 'aria-invalid="true" aria-describedby="site-tagline-error"' : 'aria-describedby="site-tagline-hint"' ?>><?= e($form['site_tagline']) ?></textarea>
                     <?php if (isset($fieldErrors['site_tagline'])): ?>
                         <p class="form-error" id="site-tagline-error"><?= e($fieldErrors['site_tagline']) ?></p>
                     <?php else: ?>
-                        <p class="form-hint" id="site-tagline-hint">Optional. Erscheint unter dem Website-Titel.</p>
+                        <p class="form-hint" id="site-tagline-hint"><?= e(t('install.tagline_hint')) ?></p>
                     <?php endif; ?>
                 </div>
             </fieldset>
 
             <div class="setup-actions">
-                <button type="submit" class="btn btn-primary">Weiter zur Zusammenfassung</button>
-                <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=2')) ?>">Zurück</a>
+                <button type="submit" class="btn btn-primary"><?= e(t('install.next_summary')) ?></button>
+                <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=2')) ?>"><?= e(t('common.back')) ?></a>
             </div>
         </form>
         <?php
@@ -728,30 +749,31 @@ switch ($step) {
 
     case '4':
         ?>
-        <p class="setup-lead">Prüfen Sie die Angaben und schließen Sie die Installation ab.</p>
+        <p class="setup-lead"><?= e(t('install.lead_4')) ?></p>
         <?php install_error_box($errors); ?>
         <dl class="detail-list setup-summary">
-            <div><dt>Datenbank</dt><dd><?= e((string) $draft['db']['name']) ?> auf <?= e((string) $draft['db']['host']) ?>:<?= (int) $draft['db']['port'] ?></dd></div>
-            <div><dt>Datenbank-Benutzer</dt><dd><?= e((string) $draft['db']['user']) ?></dd></div>
-            <div><dt>Administrator</dt><dd><?= e((string) $draft['admin']['username']) ?></dd></div>
-            <div><dt>Website-Titel</dt><dd><?= e((string) $draft['site']['site_title']) ?></dd></div>
-            <div><dt>Kurzbeschreibung</dt><dd><?= $draft['site']['site_tagline'] !== '' ? e((string) $draft['site']['site_tagline']) : '–' ?></dd></div>
+            <div><dt><?= e(t('install.sum_db')) ?></dt><dd><?= e(t('install.sum_db_on', ['name' => (string) $draft['db']['name'], 'host' => (string) $draft['db']['host'], 'port' => (int) $draft['db']['port']])) ?></dd></div>
+            <div><dt><?= e(t('install.sum_db_user')) ?></dt><dd><?= e((string) $draft['db']['user']) ?></dd></div>
+            <div><dt><?= e(t('install.sum_admin')) ?></dt><dd><?= e((string) $draft['admin']['username']) ?></dd></div>
+            <div><dt><?= e(t('settings.site_title_label')) ?></dt><dd><?= e((string) $draft['site']['site_title']) ?></dd></div>
+            <div><dt><?= e(t('settings.tagline_label')) ?></dt><dd><?= $draft['site']['site_tagline'] !== '' ? e((string) $draft['site']['site_tagline']) : '–' ?></dd></div>
+            <div><dt><?= e(t('install.sum_language')) ?></dt><dd><?= e(language_name()) ?></dd></div>
         </dl>
         <div class="alert alert-info">
             <span class="alert-icon"><?= svg_icon('info', 18) ?></span>
-            <p class="alert-text">Beim Abschluss werden die Tabellen <code>users</code>, <code>posts</code> und <code>settings</code> angelegt, das Administratorkonto gespeichert und die Konfigurationsdatei <code>includes/config.php</code> geschrieben. Danach ist der Installer gesperrt.</p>
+            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'posts' => 'posts', 'settings' => 'settings', 'config' => 'includes/config.php']) ?></p>
         </div>
         <form class="setup-actions" method="post" action="<?= e(install_link('install.php')) ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="step" value="4">
-            <button type="submit" class="btn btn-primary">Installation abschließen</button>
-            <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=3')) ?>">Angaben ändern</a>
+            <button type="submit" class="btn btn-primary"><?= e(t('install.finish')) ?></button>
+            <a class="btn btn-secondary" href="<?= e(install_link('install.php?step=3')) ?>"><?= e(t('install.edit')) ?></a>
         </form>
         <?php
         break;
 }
 $content = (string) ob_get_clean();
 
-install_page_start((string) INSTALL_STEPS[$step], $step);
+install_page_start($steps[$step], $step);
 echo $content;
 install_page_end();

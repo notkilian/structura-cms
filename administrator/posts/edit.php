@@ -5,13 +5,13 @@ require dirname(__DIR__) . '/_init.php';
 
 $id = filter_var($_GET['id'] ?? $_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
-    flash('error', 'Ungültige Beitrags-ID.');
+    flash('error', t('flash.invalid_post_id'));
     redirect('administrator/posts/');
 }
 
 $post = post_find($id);
 if ($post === null) {
-    flash('error', 'Der Beitrag wurde nicht gefunden.');
+    flash('error', t('flash.post_not_found'));
     redirect('administrator/posts/');
 }
 
@@ -39,13 +39,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($result['errors'] === []) {
         try {
             post_update($id, $result['data']);
-            flash('success', 'Änderungen an „' . $result['data']['title'] . '“ wurden gespeichert.');
+            flash('success', t('flash.post_updated', ['title' => quote_text($result['data']['title'])]));
             redirect('administrator/posts/edit.php?id=' . $id);
         } catch (PDOException $exception) {
             if (!is_unique_violation($exception)) {
                 throw $exception;
             }
-            $message = 'Der Slug „' . $result['data']['slug'] . '“ wird bereits von einem anderen Beitrag verwendet. Bitte einen anderen Slug wählen.';
+            $message = t('validation.slug_taken_choose', ['slug' => $result['data']['slug']]);
             $result['errors'][] = $message;
             $result['fieldErrors']['slug'] = $message;
         }
@@ -58,18 +58,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $formAction = url('administrator/posts/edit.php?id=' . $id);
 
-$pageTitle = 'Beitrag bearbeiten';
-$topbarTitle = 'Beiträge / Beitrag bearbeiten';
+$pageTitle = t('posts.edit_title');
+$topbarTitle = t('posts.topbar_edit');
 $activeNav = 'posts';
 require STRUCTURA_INCLUDES . '/admin_header.php';
 ?>
 <div class="page-head">
     <div class="page-head-text">
-        <h1>Beitrag bearbeiten</h1>
-        <p class="page-lead">„<?= e($post['title']) ?>“</p>
+        <h1><?= e(t('posts.edit_title')) ?></h1>
+        <p class="page-lead"><?= e(quote_text((string) $post['title'])) ?></p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="<?= e(url('administrator/posts/')) ?>">Zur Übersicht</a>
+        <a class="btn btn-secondary" href="<?= e(url('administrator/posts/')) ?>"><?= e(t('posts.back_overview')) ?></a>
     </div>
 </div>
 <?php require STRUCTURA_INCLUDES . '/post_form.php'; ?>

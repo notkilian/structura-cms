@@ -9,7 +9,7 @@ if (!defined('STRUCTURA_ROOT')) {
 <footer class="site-footer">
     <div class="site-footer-inner">
         <p>© <?= e(date('Y')) ?> <?= e($siteTitle) ?></p>
-        <p class="site-footer-note">Erstellt mit Structura CMS</p>
+        <p class="site-footer-note"><?= e(t('site.footer_note')) ?></p>
     </div>
 </footer>
 </body>

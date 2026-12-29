@@ -149,7 +149,7 @@ function abort_request(int $status, string $title, string $message): never
     if (!headers_sent()) {
         header('Content-Type: text/html; charset=UTF-8');
     }
-    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'
+    echo '<!doctype html><html lang="' . e(language_html_code()) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'
         . e($title) . ' – Structura</title></head><body><h1>' . e($title) . '</h1><p>' . e($message) . '</p></body></html>';
     exit;
 }
@@ -182,12 +182,14 @@ function now(): string
 
 /**
  * Formatiert einen Datenbank-Zeitstempel für die Anzeige.
+ * Ohne Formatangabe gilt das Kurzformat der aktuellen Sprache.
  */
-function format_date(?string $datetime, string $format = 'd.m.Y H:i', string $fallback = '–'): string
+function format_date(?string $datetime, ?string $format = null, string $fallback = '–'): string
 {
     if ($datetime === null || $datetime === '') {
         return $fallback;
     }
+    $format = $format ?? (string) language_meta('date_short', 'd.m.Y H:i');
     try {
         return (new DateTimeImmutable($datetime))->format($format);
     } catch (Exception) {
@@ -196,25 +198,32 @@ function format_date(?string $datetime, string $format = 'd.m.Y H:i', string $fa
 }
 
 /**
- * Datum im deutschen Langformat, z. B. "28. Dezember 2026".
+ * Datum im Langformat der aktuellen Sprache, z. B. "28. Dezember 2026"
+ * oder "December 28, 2026".
  */
 function format_date_long(?string $datetime, string $fallback = '–'): string
 {
     if ($datetime === null || $datetime === '') {
         return $fallback;
     }
-    $months = [
-        1 => 'Januar', 2 => 'Februar', 3 => 'März', 4 => 'April',
-        5 => 'Mai', 6 => 'Juni', 7 => 'Juli', 8 => 'August',
-        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Dezember',
-    ];
     try {
         $date = new DateTimeImmutable($datetime);
     } catch (Exception) {
         return $fallback;
     }
-    $month = $months[(int) $date->format('n')] ?? $date->format('m');
-    return $date->format('j. ') . $month . $date->format(' Y');
+
+    $meta = language_meta();
+    $months = is_array($meta['months'] ?? null) ? $meta['months'] : [];
+    $month = (string) ($months[(int) $date->format('n')] ?? $date->format('m'));
+    $pattern = (string) ($meta['date_long'] ?? '{j}. {F} {Y}');
+
+    return strtr($pattern, [
+        '{j}' => $date->format('j'),
+        '{n}' => $date->format('n'),
+        '{m}' => $date->format('m'),
+        '{Y}' => $date->format('Y'),
+        '{F}' => $month,
+    ]);
 }
 
 /**
@@ -379,8 +388,8 @@ function verify_csrf(): void
     if (!csrf_valid()) {
         abort_request(
             400,
-            'Ungültige Anfrage',
-            'Das Sicherheitstoken der Anfrage ist ungültig oder abgelaufen. Bitte gehen Sie zurück und versuchen Sie es erneut.'
+            t('error.csrf_title'),
+            t('error.csrf_message')
         );
     }
 }
@@ -416,10 +425,10 @@ function render_not_installed_page(): never
         header('Retry-After: 60');
     }
     $installer = guess_base_path() . '/install.php';
-    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Structura ist nicht installiert</title></head><body>'
-        . '<h1>Structura ist noch nicht installiert</h1>'
-        . '<p>Bevor das CMS verwendet werden kann, muss der Installationsassistent ausgeführt werden.</p>'
-        . '<p><a href="' . e($installer) . '">Installation starten</a></p>'
+    echo '<!doctype html><html lang="' . e(language_html_code()) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . e(t('not_installed.title')) . '</title></head><body>'
+        . '<h1>' . e(t('not_installed.heading')) . '</h1>'
+        . '<p>' . e(t('not_installed.text')) . '</p>'
+        . '<p><a href="' . e($installer) . '">' . e(t('not_installed.link')) . '</a></p>'
         . '</body></html>';
     exit;
 }

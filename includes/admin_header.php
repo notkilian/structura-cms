@@ -11,13 +11,13 @@ if ($admin === null) {
     exit;
 }
 
-$adminTitle = $pageTitle ?? 'Administration';
+$adminTitle = $pageTitle ?? t('nav.management');
 $topbarTitle = $topbarTitle ?? $adminTitle;
 $activeNav = $activeNav ?? '';
 $flashItems = flashes();
 $initial = mb_strtoupper(mb_substr((string) $admin['username'], 0, 1, 'UTF-8'), 'UTF-8');
 ?><!doctype html>
-<html lang="de">
+<html lang="<?= e(language_html_code()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,31 +26,36 @@ $initial = mb_strtoupper(mb_substr((string) $admin['username'], 0, 1, 'UTF-8'), 
     <link rel="stylesheet" href="<?= e(url('administrator/assets/css/admin.css')) ?>">
 </head>
 <body class="admin-body">
-<a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+<a class="skip-link" href="#main-content"><?= e(t('common.skip_to_content')) ?></a>
 <div class="admin-shell">
     <?php require STRUCTURA_INCLUDES . '/admin_sidebar.php'; ?>
 
     <div class="admin-main">
         <header class="topbar">
             <div class="topbar-left">
-                <button type="button" class="icon-btn topbar-menu" id="sidebar-toggle" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Navigation öffnen">
+                <button type="button" class="icon-btn topbar-menu" id="sidebar-toggle" aria-controls="admin-sidebar" aria-expanded="false"
+                        aria-label="<?= e(t('topbar.menu_open')) ?>"
+                        data-label-open="<?= e(t('topbar.menu_open')) ?>"
+                        data-label-close="<?= e(t('topbar.menu_close')) ?>">
                     <?= svg_icon('menu', 20) ?>
                 </button>
                 <span class="topbar-current"><?= e($topbarTitle) ?></span>
             </div>
             <div class="topbar-right">
-                <a class="topbar-link" href="<?= e(url('/')) ?>" target="_blank" rel="noopener" aria-label="Website ansehen (öffnet in neuem Tab)">
-                    <?= svg_icon('external', 15) ?><span>Website ansehen</span>
+                <?= language_switcher('lang-switch--topbar') ?>
+                <span class="topbar-divider" aria-hidden="true"></span>
+                <a class="topbar-link" href="<?= e(url('/')) ?>" target="_blank" rel="noopener" aria-label="<?= e(t('topbar.view_site_aria')) ?>">
+                    <?= svg_icon('external', 15) ?><span><?= e(t('topbar.view_site')) ?></span>
                 </a>
                 <span class="topbar-divider" aria-hidden="true"></span>
-                <div class="topbar-user" title="Angemeldet als <?= e($admin['username']) ?>">
+                <div class="topbar-user" title="<?= e(t('topbar.logged_in_as', ['username' => $admin['username']])) ?>">
                     <span class="avatar" aria-hidden="true"><?= e($initial) ?></span>
-                    <span class="topbar-user-name"><span class="sr-only">Angemeldet als </span><?= e($admin['username']) ?></span>
+                    <span class="topbar-user-name"><span class="sr-only"><?= e(t('topbar.logged_in_label')) ?> </span><?= e($admin['username']) ?></span>
                 </div>
                 <form class="logout-form" action="<?= e(url('administrator/logout.php')) ?>" method="post">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-ghost btn-sm topbar-logout">
-                        <?= svg_icon('logout', 15) ?><span>Abmelden</span>
+                        <?= svg_icon('logout', 15) ?><span><?= e(t('topbar.logout')) ?></span>
                     </button>
                 </form>
             </div>
@@ -73,7 +78,7 @@ $initial = mb_strtoupper(mb_substr((string) $admin['username'], 0, 1, 'UTF-8'), 
                         <div class="alert alert-<?= e($flashType) ?>" role="<?= $flashType === 'error' ? 'alert' : 'status' ?>">
                             <span class="alert-icon"><?= svg_icon($flashIcon, 18) ?></span>
                             <p class="alert-text"><?= e($flashItem['message'] ?? '') ?></p>
-                            <button type="button" class="alert-close" data-dismiss-alert aria-label="Hinweis schließen"><?= svg_icon('x', 15) ?></button>
+                            <button type="button" class="alert-close" data-dismiss-alert aria-label="<?= e(t('common.close_hint')) ?>"><?= svg_icon('x', 15) ?></button>
                         </div>
                     <?php endforeach; ?>
                 </div>

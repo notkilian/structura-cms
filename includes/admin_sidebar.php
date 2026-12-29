@@ -7,7 +7,7 @@ if (!defined('STRUCTURA_ROOT')) {
 }
 
 $activeNav = $activeNav ?? '';
-?><aside class="sidebar" id="admin-sidebar" aria-label="Hauptnavigation">
+?><aside class="sidebar" id="admin-sidebar" aria-label="<?= e(t('nav.main_aria')) ?>">
     <div class="sidebar-brand">
         <a class="brand" href="<?= e(url('administrator/')) ?>">
             <?= brand_mark(28) ?>
@@ -18,36 +18,36 @@ $activeNav = $activeNav ?? '';
         </a>
     </div>
 
-    <nav class="sidebar-nav" aria-label="Bereiche">
-        <p class="nav-group-label" id="nav-group-workspace">Workspace</p>
+    <nav class="sidebar-nav" aria-label="<?= e(t('nav.areas_aria')) ?>">
+        <p class="nav-group-label" id="nav-group-workspace"><?= e(t('nav.workspace')) ?></p>
         <ul class="nav-list" aria-labelledby="nav-group-workspace">
             <li>
                 <a class="nav-item<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="<?= e(url('administrator/')) ?>"<?= $activeNav === 'dashboard' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('dashboard', 18) ?><span>Dashboard</span>
+                    <?= svg_icon('dashboard', 18) ?><span><?= e(t('nav.dashboard')) ?></span>
                 </a>
             </li>
             <li>
                 <a class="nav-item<?= $activeNav === 'posts' ? ' is-active' : '' ?>" href="<?= e(url('administrator/posts/')) ?>"<?= $activeNav === 'posts' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('posts', 18) ?><span>Beiträge</span>
+                    <?= svg_icon('posts', 18) ?><span><?= e(t('nav.posts')) ?></span>
                 </a>
             </li>
             <li>
-                <span class="nav-item is-planned" aria-disabled="true" title="Kategorien sind für eine spätere Version geplant">
-                    <?= svg_icon('categories', 18) ?><span>Kategorien</span><span class="nav-soon">Bald</span>
+                <span class="nav-item is-planned" aria-disabled="true" title="<?= e(t('nav.categories_title')) ?>">
+                    <?= svg_icon('categories', 18) ?><span><?= e(t('nav.categories')) ?></span><span class="nav-soon"><?= e(t('nav.soon')) ?></span>
                 </span>
             </li>
         </ul>
 
-        <p class="nav-group-label" id="nav-group-admin">Verwaltung</p>
+        <p class="nav-group-label" id="nav-group-admin"><?= e(t('nav.management')) ?></p>
         <ul class="nav-list" aria-labelledby="nav-group-admin">
             <li>
                 <a class="nav-item<?= $activeNav === 'users' ? ' is-active' : '' ?>" href="<?= e(url('administrator/users/')) ?>"<?= $activeNav === 'users' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('users', 18) ?><span>Benutzer</span>
+                    <?= svg_icon('users', 18) ?><span><?= e(t('nav.users')) ?></span>
                 </a>
             </li>
             <li>
                 <a class="nav-item<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="<?= e(url('administrator/settings/')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('settings', 18) ?><span>Einstellungen</span>
+                    <?= svg_icon('settings', 18) ?><span><?= e(t('nav.settings')) ?></span>
                 </a>
             </li>
         </ul>

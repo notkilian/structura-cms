@@ -10,7 +10,7 @@ $pageTitle = $pageTitle ?? $siteTitle;
 $metaDescription = $metaDescription ?? '';
 $bodyClass = $bodyClass ?? '';
 ?><!doctype html>
-<html lang="de">
+<html lang="<?= e(language_html_code()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,7 @@ $bodyClass = $bodyClass ?? '';
     <link rel="stylesheet" href="<?= e(template_asset('style.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
-<a class="skip-link" href="#main">Zum Inhalt springen</a>
+<a class="skip-link" href="#main"><?= e(t('common.skip_to_content')) ?></a>
 <header class="site-header">
     <div class="site-header-inner">
         <div class="site-brand">
@@ -35,5 +35,6 @@ $bodyClass = $bodyClass ?? '';
                 <p class="site-tagline"><?= e($siteTagline) ?></p>
             <?php endif; ?>
         </div>
+        <?= language_switcher('lang-switch--site') ?>
     </div>
 </header>
