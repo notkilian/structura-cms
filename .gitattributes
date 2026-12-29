@@ -1,0 +1,3 @@
+# Nicht Teil von Core-Release-Paketen (git archive)
+/.gitignore export-ignore
+/PROMPT.md export-ignore

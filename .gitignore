@@ -1,3 +1,9 @@
 # Vom Installationsassistenten erzeugte Konfiguration (enthält Zugangsdaten)
 /includes/config.php
 /includes/config.php.tmp-*
+
+# Eigene Templates sind Nutzerdateien und nicht Teil des Core-Repositorys.
+# Versioniert bleiben nur die Schutzdatei und das Standard-Template.
+/templates/*
+!/templates/.htaccess
+!/templates/default/
