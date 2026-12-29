@@ -1,0 +1,102 @@
+/**
+ * Structura CMS – JavaScript für den Administrationsbereich
+ *
+ * Reines Vanilla-JavaScript ohne Abhängigkeiten:
+ * - Mobile-Navigation (Seitenleiste ein-/ausklappen)
+ * - Schließen von Flash-Hinweisen
+ * - Automatische Slug-Vorschau beim Erstellen eines Beitrags
+ */
+(function () {
+    'use strict';
+
+    var body = document.body;
+    var toggle = document.getElementById('sidebar-toggle');
+    var sidebar = document.getElementById('admin-sidebar');
+    var overlay = document.getElementById('sidebar-overlay');
+
+    function setSidebar(open) {
+        if (!toggle || !overlay) {
+            return;
+        }
+        body.classList.toggle('sidebar-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Navigation schließen' : 'Navigation öffnen');
+        overlay.hidden = !open;
+    }
+
+    if (toggle && sidebar && overlay) {
+        toggle.addEventListener('click', function () {
+            setSidebar(!body.classList.contains('sidebar-open'));
+        });
+
+        overlay.addEventListener('click', function () {
+            setSidebar(false);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && body.classList.contains('sidebar-open')) {
+                setSidebar(false);
+                toggle.focus();
+            }
+        });
+
+        sidebar.addEventListener('click', function (event) {
+            var link = event.target.closest ? event.target.closest('a.nav-item') : null;
+            if (link && window.matchMedia('(max-width: 1180px)').matches) {
+                setSidebar(false);
+            }
+        });
+    }
+
+    // Flash-Hinweise schließen
+    var dismissButtons = document.querySelectorAll('[data-dismiss-alert]');
+    Array.prototype.forEach.call(dismissButtons, function (button) {
+        button.addEventListener('click', function () {
+            var alertBox = button.closest('.alert');
+            if (alertBox) {
+                alertBox.remove();
+            }
+        });
+    });
+
+    // Slug automatisch aus dem Titel vorschlagen (nur bei neuen Beiträgen)
+    var form = document.querySelector('form[data-slug-autofill]');
+    if (form) {
+        var titleInput = form.querySelector('#post-title');
+        var slugInput = form.querySelector('#post-slug');
+
+        if (titleInput && slugInput) {
+            var slugEdited = slugInput.value.trim() !== '';
+            var replacements = {
+                'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss',
+                'æ': 'ae', 'œ': 'oe', 'ø': 'o', 'å': 'a', 'ł': 'l'
+            };
+
+            var makeSlug = function (value) {
+                var text = value.toLowerCase().replace(/[äöüßæœøå]/g, function (character) {
+                    return replacements[character] || character;
+                });
+                try {
+                    text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                } catch (error) {
+                    // Ältere Browser ohne String.normalize nutzen nur die Ersetzungstabelle.
+                }
+                return text
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '')
+                    .slice(0, 200)
+                    .replace(/-+$/g, '');
+            };
+
+            slugInput.addEventListener('input', function () {
+                slugEdited = slugInput.value.trim() !== '';
+            });
+
+            titleInput.addEventListener('input', function () {
+                if (!slugEdited) {
+                    slugInput.value = makeSlug(titleInput.value);
+                }
+            });
+        }
+    }
+})();

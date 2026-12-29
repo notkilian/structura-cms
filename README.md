@@ -1,0 +1,142 @@
+# Structura CMS
+
+Structura ist ein schlankes Content-Management-System in klassischem PHP. Es besteht aus einem öffentlichen Frontend, einem geschützten Administrationsbereich unter `/administrator` und einer gemeinsamen MySQL- bzw. MariaDB-Datenbank. Die erste Version konzentriert sich auf einen stabilen Kern: Administrator-Login, Beitragsverwaltung und die Anzeige veröffentlichter Beiträge.
+
+Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager verwendet.
+
+## Funktionen
+
+**Öffentliches Frontend (`/`)**
+
+- Startseite mit Website-Titel, Kurzbeschreibung und allen veröffentlichten Beiträgen (Titel, Veröffentlichungsdatum, Textauszug, Link zum Beitrag).
+- Einzelne Beitragsseiten unter `/beitrag/<slug>` mit Titel, Veröffentlichungsdatum und vollständigem Inhalt.
+- Entwürfe sind öffentlich nicht erreichbar, auch nicht über die direkte URL. Nicht gefundene und unveröffentlichte Beiträge erhalten dieselbe 404-Seite.
+- Beitragstexte werden als reiner Text behandelt und vollständig maskiert ausgegeben (`htmlspecialchars`). Absätze werden durch Leerzeilen gebildet, einzeilige Umbrüche bleiben erhalten.
+- Eigenes Template-System unter `templates/`. Aktiv ist das Template `default`; weitere Vorlagen lassen sich später über `templates/<name>/` und die Einstellung `app.template` ergänzen.
+
+**Administration (`/administrator`)**
+
+- Anmeldung mit Benutzername und Passwort, Logout, geschützte Seiten. Nicht angemeldete Aufrufe werden zum Login umgeleitet.
+- Dashboard mit Kennzahlen aus der Datenbank (Beiträge gesamt, veröffentlicht, Entwürfe), zuletzt bearbeiteten Beiträgen, Schnellzugriffen und Website-Status.
+- Beitragsverwaltung: Übersicht mit Suche nach Titel, Filter nach Status (alle, veröffentlicht, Entwürfe), Schnellwechsel zwischen Entwurf und veröffentlicht.
+- Beitrag erstellen und bearbeiten: Titel (Pflichtfeld), Inhalt (Textarea), Slug (wird automatisch aus dem Titel erzeugt und auf Eindeutigkeit geprüft), Status (Entwurf oder veröffentlicht). Erstellt- und Geändert-Datum werden automatisch gesetzt.
+- Beitrag löschen mit vorgeschalteter Bestätigungsseite (Sicherheitsabfrage). Gelöscht wird erst nach Bestätigung per POST.
+- Benutzer: Übersicht des Administratorkontos und Passwortänderung mit Abfrage des aktuellen Passworts.
+- Einstellungen: Website-Titel und Kurzbeschreibung bearbeiten, Systeminformationen anzeigen.
+- Eigenständiges, ruhiges Design mit dunkelmariner Seitenleiste, blauer Aktionsfarbe, hellem Blau für aktive Navigation, Grün für veröffentlichte Beiträge und Erfolge, Orange für Entwürfe und Hinweise, Violett für Systembereiche und Türkis für Informationsbereiche. Die Farben haben feste Funktionen und werden über CSS-Variablen gesteuert.
+
+**Installation (`/install.php`)**
+
+- Vier Schritte: Systemprüfung, Datenbankverbindung mit Verbindungstest, Administrator und Website, Zusammenfassung und Abschluss.
+- Legt die Tabellen `users`, `posts` und `settings` an, speichert den Administrator mit `password_hash()` und schreibt die Konfiguration nach `includes/config.php`.
+- Nach der Installation ist der Assistent gesperrt, solange `includes/config.php` existiert.
+
+## Voraussetzungen
+
+- PHP 8.3 oder neuer mit den Erweiterungen `pdo_mysql`, `mbstring` und `session`.
+- MySQL oder MariaDB. Die Datenbank muss vor der Installation angelegt sein und leer sein.
+- Apache mit `mod_rewrite` und aktivierten `.htaccess`-Überschreibungen (üblich bei Shared Hosting). Alternativ muss die Umschreibung von `/beitrag/<slug>` auf `index.php?route=post&slug=<slug>` erfolgen.
+
+## Installation
+
+1. Die Projektdateien in das gewünschte Verzeichnis auf dem Webserver kopieren (Wurzelverzeichnis oder Unterordner).
+2. Eine leere Datenbank mit `utf8mb4`-Zeichensatz anlegen und die Zugangsdaten bereithalten.
+3. In einem Browser `https://ihre-domain.example/install.php` öffnen.
+4. Die Systemprüfung bestätigen, die Datenbankdaten eingeben und die Verbindung testen lassen.
+5. Benutzername, Passwort sowie Website-Titel und Kurzbeschreibung eintragen.
+6. Die Zusammenfassung prüfen und die Installation abschließen.
+
+Nach dem Abschluss:
+
+- `install.php` löschen oder umbenennen. Der Assistent ist bereits durch `includes/config.php` gesperrt; das Entfernen der Datei erhöht die Sicherheit zusätzlich.
+- Die Konfiguration liegt in `includes/config.php`. Das Verzeichnis `includes/` ist per `.htaccess` vor direktem Zugriff geschützt. Auf Servern ohne `.htaccess`-Unterstützung muss dieser Schutz anderweitig sichergestellt werden.
+- Für eine Neuinstallation `includes/config.php` löschen und die Datenbank leeren bzw. neu anlegen.
+
+Eine Beispielkonfiguration, die der Installer erzeugt:
+
+```php
+return [
+    'installed' => true,
+    'db' => [
+        'host' => 'localhost',
+        'port' => 3306,
+        'name' => 'structura',
+        'user' => 'db_benutzer',
+        'pass' => 'db_passwort',
+        'charset' => 'utf8mb4',
+    ],
+    'app' => [
+        'base_path' => '',
+        'template' => 'default',
+        'timezone' => 'Europe/Berlin',
+    ],
+];
+```
+
+`base_path` wird vom Installer automatisch erkannt (leer im Wurzelverzeichnis, z. B. `/structura` in einem Unterordner). Zeitzone und Template können in dieser Datei geändert werden.
+
+## Datenbank
+
+Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PREPARES` ist deaktiviert.
+
+**users**: `id`, `username` (eindeutig), `password_hash`, `created_at`
+
+**posts**: `id`, `title`, `slug` (eindeutig), `content`, `published`, `published_at`, `created_at`, `updated_at`. `published_at` speichert das Veröffentlichungsdatum für die Anzeige im Frontend; es wird beim Veröffentlichen gesetzt und beim Zurückziehen auf Entwurf geleert. Indizes liegen auf `published`, `published_at` und `updated_at`.
+
+**settings**: `setting_key` (Primärschlüssel), `setting_value`
+
+Die Tabellen sind so angelegt, dass spätere Erweiterungen (Kategorien mit Fremdschlüsseln auf `posts`, Rollen, weitere Inhaltstypen) möglich sind.
+
+## Sicherheit
+
+- Passwörter werden ausschließlich mit `password_hash()` gespeichert und mit `password_verify()` geprüft.
+- Alle schreibenden Formulare (Login, Beiträge, Löschen, Statuswechsel, Passwort, Einstellungen, Installer) sind durch CSRF-Tokens geschützt. Ungültige Tokens werden abgewiesen.
+- Sessions nutzen `use_strict_mode`, `use_only_cookies`, `HttpOnly`, `SameSite=Lax` und `secure`, wenn HTTPS aktiv ist. Nach Login, Passwortänderung und Installation wird die Session-ID erneuert (`session_regenerate_id`).
+- Zugriffskontrolle: Die Anmeldepflicht wird zentral in `administrator/_init.php` erzwungen. Nur Login und Logout sind ausdrücklich öffentlich.
+- Eingaben werden serverseitig validiert und normalisiert. Slugs erlauben nur Kleinbuchstaben, Zahlen und Bindestriche und sind eindeutig.
+- Sämtliche Ausgaben werden mit `htmlspecialchars()` maskiert.
+- Sicherheits-Header werden zentral gesetzt: `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`.
+- `includes/` und direkte Aufrufe von Template-Skripten sind per `.htaccess` gesperrt, Verzeichnisauflistungen sind deaktiviert.
+
+## Projektstruktur
+
+```text
+structura/
+├── administrator/
+│   ├── index.php            Dashboard
+│   ├── login.php            Anmeldung
+│   ├── logout.php           Abmeldung (POST mit CSRF-Schutz)
+│   ├── _init.php            gemeinsamer Start der Admin-Seiten
+│   ├── posts/               index.php, create.php, edit.php, delete.php, toggle.php
+│   ├── users/index.php      Administratorkonto und Passwortänderung
+│   ├── settings/index.php   Website-Einstellungen
+│   └── assets/              admin.css, admin.js, Schriften
+├── includes/
+│   ├── bootstrap.php        gemeinsamer Bootstrap
+│   ├── config.php           vom Installer erzeugt (nicht im Repository)
+│   ├── database.php         PDO-Verbindung
+│   ├── auth.php             Session und Anmeldung
+│   ├── functions.php        Helfer (URLs, Escaping, CSRF, Slugs, Datum)
+│   ├── posts.php            Beitragsdaten und Validierung
+│   ├── settings.php         Einstellungen
+│   ├── schema.php           Tabellendefinitionen für den Installer
+│   ├── template.php         Template-Lader
+│   ├── icons.php            SVG-Icons und Markenzeichen
+│   ├── post_form.php        gemeinsames Beitragsformular
+│   └── admin_header.php, admin_sidebar.php, admin_footer.php
+├── templates/
+│   ├── .htaccess
+│   └── default/             index.php, post.php, 404.php, header.php, footer.php, style.css, Schriften
+├── public/assets/images/    favicon.svg
+├── index.php                öffentliches Frontend
+├── install.php              Installationsassistent
+├── .htaccess                URL-Rewriting für das Frontend
+└── README.md
+```
+
+## Hinweise zum Umfang der ersten Version
+
+- **Kategorien** sind laut Konzept erst für eine spätere Version vorgesehen. Der Eintrag in der Seitenleiste ist deshalb sichtbar, aber deaktiviert und als „Bald“ markiert. Es gibt keine Kategorien-Tabellen oder Platzhalterseiten.
+- **Benutzer** arbeitet mit dem einzelnen Administratorkonto. Mehrere Benutzer und Rollen folgen später.
+- Die obere Leiste enthält bereits den Bereich für den angemeldeten Benutzer und die Abmeldung. Ein Benachrichtigungsbereich kann dort später ergänzt werden.
+- Die Schriften IBM Plex Sans, IBM Plex Mono und Source Serif 4 stehen unter der SIL Open Font License und werden lokal ausgeliefert; es werden keine externen Ressourcen geladen.
