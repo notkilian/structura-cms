@@ -75,6 +75,16 @@ return [
 
 `base_path` wird vom Installer automatisch erkannt (leer im Wurzelverzeichnis, z. B. `/structura` in einem Unterordner). Zeitzone und Template können in dieser Datei geändert werden.
 
+## Updates und Nutzerdateien
+
+Structura trennt Kern und Nutzerdaten wie Joomla. Kern-Dateien dürfen bei einem Update überschrieben werden. Nutzerdateien bleiben dabei erhalten:
+
+- **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php`, `templates/default/` und `public/assets/`. Sie werden bei einem Update ersetzt.
+- **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` und alle Inhalte in der Datenbank. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
+- Das Standard-Template `templates/default/` ist Kern. Für eigene Anpassungen das Verzeichnis nach `templates/<eigenname>/` kopieren und in `includes/config.php` unter `app.template` umstellen.
+
+Die vollständigen Regeln und die Update-Schritte stehen in [UPGRADE.md](UPGRADE.md).
+
 ## Datenbank
 
 Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PREPARES` ist deaktiviert.
@@ -131,6 +141,7 @@ structura/
 ├── index.php                öffentliches Frontend
 ├── install.php              Installationsassistent
 ├── .htaccess                URL-Rewriting für das Frontend
+├── UPGRADE.md               Update-Konzept: Kern- und Nutzerdateien
 └── README.md
 ```
 
