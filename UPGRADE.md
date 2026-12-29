@@ -24,6 +24,8 @@ Ablauf auf der Seite „Updates“ in der Administration:
 5. Die SQL-Migrationen aus `migrations/*.sql` werden in alphabetischer Reihenfolge ausgeführt und in der Tabelle `migrations` protokolliert. Bereits ausgeführte Migrationen werden übersprungen.
 6. Schlägt das Kopieren oder eine Migration fehl, werden die bisherigen Dateien aus der Sicherung wiederhergestellt. Die Fehlermeldung nennt die betroffene Migration bzw. Datei und weist darauf hin, dass bereits ausgeführte Datenbankänderungen bestehen bleiben.
 
+Ein Paket mit derselben Version wie die installierte Version ist erlaubt: Die Kern-Dateien werden erneut installiert, bereits ausgeführte SQL-Migrationen werden übersprungen. Ein Paket mit älterer Version (Downgrade) wird abgelehnt.
+
 Die Seite zeigt die installierte Version, die maximale Paketgröße und alle bereits ausgeführten Migrationen mit Datum.
 
 ## Paketformat
@@ -61,7 +63,7 @@ Liegt direkt im Paketwurzelordner und ist Pflicht:
 ```
 
 - `format`: muss `1` sein.
-- `version`: neue Version im Format `X.Y.Z` (optional mit Suffix wie `-beta.1`). Sie muss höher als die installierte Version sein und mit `STRUCTURA_VERSION` in `includes/bootstrap.php` übereinstimmen.
+- `version`: Version im Format `X.Y.Z` (optional mit Suffix wie `-beta.1`). Sie darf nicht älter als die installierte Version sein (die gleiche Version ist erlaubt, etwa zum erneuten Installieren der Kern-Dateien) und muss mit `STRUCTURA_VERSION` in `includes/bootstrap.php` übereinstimmen.
 - `min_version`: optional. Das Paket wird nur installiert, wenn die installierte Version mindestens so hoch ist.
 
 ### Erlaubte Dateien
@@ -142,8 +144,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 
 Vor jedem Release:
 
-1. `STRUCTURA_VERSION` in `includes/bootstrap.php` erhöhen, z. B. auf `1.1.0`.
-2. `version` in `upgrade.json` auf denselben Wert setzen. `min_version` nennt die älteste Version, von der aus das Upgrade erlaubt ist.
+1. `STRUCTURA_VERSION` in `includes/bootstrap.php` für ein neues Release erhöhen, z. B. auf `1.1.0`. Nur wenn dieselbe Version bewusst erneut gebaut wird, bleibt der Wert unverändert.
+2. `version` in `upgrade.json` auf denselben Wert setzen. Der Wert muss zu `STRUCTURA_VERSION` passen und darf gleich der installierten Version sein (Neuinstallation der Kern-Dateien); ältere Versionen werden abgelehnt. `min_version` nennt die älteste Version, von der aus das Upgrade erlaubt ist.
 3. SQL-Migrationen unter `migrations/` ablegen (Dateiname mit Datum und Nummer).
 4. Paket direkt aus dem Repository bauen, damit keine Nutzerdatei enthalten ist.
 
