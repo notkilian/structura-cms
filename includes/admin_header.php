@@ -6,8 +6,8 @@ if (!defined('STRUCTURA_ROOT')) {
     exit;
 }
 
-$admin = current_admin();
-if ($admin === null) {
+$currentUser = current_user();
+if ($currentUser === null) {
     exit;
 }
 
@@ -15,7 +15,8 @@ $adminTitle = $pageTitle ?? t('nav.management');
 $topbarTitle = $topbarTitle ?? $adminTitle;
 $activeNav = $activeNav ?? '';
 $flashItems = flashes();
-$initial = mb_strtoupper(mb_substr((string) $admin['username'], 0, 1, 'UTF-8'), 'UTF-8');
+$initial = mb_strtoupper(mb_substr((string) $currentUser['username'], 0, 1, 'UTF-8'), 'UTF-8');
+$roleLabel = user_role_label((string) $currentUser['role']);
 ?><!doctype html>
 <html lang="<?= e(language_html_code()) ?>">
 <head>
@@ -48,9 +49,10 @@ $initial = mb_strtoupper(mb_substr((string) $admin['username'], 0, 1, 'UTF-8'), 
                     <?= svg_icon('external', 15) ?><span><?= e(t('topbar.view_site')) ?></span>
                 </a>
                 <span class="topbar-divider" aria-hidden="true"></span>
-                <div class="topbar-user" title="<?= e(t('topbar.logged_in_as', ['username' => $admin['username']])) ?>">
+                <div class="topbar-user" title="<?= e(t('topbar.logged_in_as', ['username' => $currentUser['username']])) ?>">
                     <span class="avatar" aria-hidden="true"><?= e($initial) ?></span>
-                    <span class="topbar-user-name"><span class="sr-only"><?= e(t('topbar.logged_in_label')) ?> </span><?= e($admin['username']) ?></span>
+                    <span class="topbar-user-name"><span class="sr-only"><?= e(t('topbar.logged_in_label')) ?> </span><?= e($currentUser['username']) ?></span>
+                    <span class="badge topbar-user-role <?= $currentUser['role'] === 'admin' ? 'badge-role-admin' : 'badge-role-editor' ?>"><?= e($roleLabel) ?></span>
                 </div>
                 <form class="logout-form" action="<?= e(url('administrator/logout.php')) ?>" method="post">
                     <?= csrf_field() ?>

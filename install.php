@@ -486,7 +486,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
                 $existingUsers = $pdo->query('SELECT id, username, password_hash FROM users')->fetchAll();
                 if ($existingUsers === []) {
-                    $insert = $pdo->prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)');
+                    $insert = $pdo->prepare('INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, \'admin\', ?)');
                     $insert->execute([$draft['admin']['username'], $draft['admin']['password_hash'], now()]);
                 } else {
                     $sameAdmin = count($existingUsers) === 1

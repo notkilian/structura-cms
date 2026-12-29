@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/_init.php';
+
+$currentUser = current_user();
+$fieldErrors = [];
+$errors = [];
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    verify_csrf();
+
+    $currentPassword = post_string('current_password');
+    $newPassword = post_string('new_password');
+    $confirmPassword = post_string('new_password_confirm');
+
+    $stmt = db()->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([(int) $currentUser['id']]);
+    $hash = (string) $stmt->fetchColumn();
+
+    if ($currentPassword === '') {
+        $fieldErrors['current_password'] = t('users.error_current_required');
+    } elseif (!password_verify($currentPassword, $hash)) {
+        $fieldErrors['current_password'] = t('users.error_current_wrong');
+    }
+
+    $passwordError = users_validate_password($newPassword);
+    if ($passwordError !== null) {
+        $fieldErrors['new_password'] = $passwordError;
+    } else {
+        $confirmError = users_validate_password_confirm($newPassword, $confirmPassword);
+        if ($confirmError !== null) {
+            $fieldErrors['new_password_confirm'] = $confirmError;
+        }
+    }
+
+    if ($fieldErrors === []) {
+        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $update = db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+        $update->execute([$newHash, (int) $currentUser['id']]);
+
+        auth_update_session_fingerprint($newHash);
+        session_regenerate_id(true);
+        unset($_SESSION['csrf_token']);
+
+        flash('success', t('flash.password_changed'));
+        redirect('administrator/profile/');
+    }
+
+    $errors = array_values($fieldErrors);
+    http_response_code(422);
+}
+
+$pageTitle = t('profile.title');
+$topbarTitle = t('profile.title');
+$activeNav = 'profile';
+require STRUCTURA_INCLUDES . '/admin_header.php';
+?>
+<div class="page-head">
+    <div class="page-head-text">
+        <h1><?= e(t('profile.title')) ?></h1>
+        <p class="page-lead"><?= e(t('profile.lead')) ?></p>
+    </div>
+</div>
+
+<div class="two-col">
+    <section class="panel panel--violet" aria-labelledby="account-title">
+        <header class="panel-head">
+            <h2 class="panel-title" id="account-title"><?= e(t('profile.details_title')) ?></h2>
+        </header>
+        <div class="panel-body">
+            <dl class="detail-list">
+                <div><dt><?= e(t('users.field_username')) ?></dt><dd><?= e($currentUser['username']) ?></dd></div>
+                <div>
+                    <dt><?= e(t('users.field_role')) ?></dt>
+                    <dd>
+                        <span class="badge <?= $currentUser['role'] === 'admin' ? 'badge-role-admin' : 'badge-role-editor' ?>"><?= e(user_role_label($currentUser['role'])) ?></span>
+                    </dd>
+                </div>
+                <div><dt><?= e(t('users.col_created')) ?></dt><dd><?= e(format_date((string) $currentUser['created_at'])) ?></dd></div>
+            </dl>
+            <p class="panel-hint"><?= e(t('users.role_hint')) ?></p>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="password-title">
+        <header class="panel-head">
+            <h2 class="panel-title" id="password-title"><?= svg_icon('key', 17) ?><?= e(t('users.password_title')) ?></h2>
+        </header>
+        <div class="panel-body">
+            <?php if ($errors !== []): ?>
+                <div class="alert alert-error" role="alert">
+                    <span class="alert-icon"><?= svg_icon('alert', 18) ?></span>
+                    <div class="alert-body">
+                        <p class="alert-title"><?= e(t('users.password_error_title')) ?></p>
+                        <ul class="error-list">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <form method="post" action="<?= e(url('administrator/profile/')) ?>" novalidate>
+                <?= csrf_field() ?>
+                <div class="form-group">
+                    <label for="current-password"><?= e(t('users.current_password')) ?></label>
+                    <input class="form-control<?= isset($fieldErrors['current_password']) ? ' is-invalid' : '' ?>" type="password"
+                           id="current-password" name="current_password" autocomplete="current-password" required
+                           <?= isset($fieldErrors['current_password']) ? 'aria-invalid="true" aria-describedby="current-password-error"' : '' ?>>
+                    <?php if (isset($fieldErrors['current_password'])): ?>
+                        <p class="form-error" id="current-password-error"><?= e($fieldErrors['current_password']) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div class="form-group">
+                    <label for="new-password"><?= e(t('users.new_password')) ?></label>
+                    <input class="form-control<?= isset($fieldErrors['new_password']) ? ' is-invalid' : '' ?>" type="password"
+                           id="new-password" name="new_password" autocomplete="new-password" required
+                           <?= isset($fieldErrors['new_password']) ? 'aria-invalid="true" aria-describedby="new-password-error"' : 'aria-describedby="new-password-hint"' ?>>
+                    <?php if (isset($fieldErrors['new_password'])): ?>
+                        <p class="form-error" id="new-password-error"><?= e($fieldErrors['new_password']) ?></p>
+                    <?php else: ?>
+                        <p class="form-hint" id="new-password-hint"><?= e(t('users.password_hint')) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div class="form-group">
+                    <label for="new-password-confirm"><?= e(t('users.new_password_confirm')) ?></label>
+                    <input class="form-control<?= isset($fieldErrors['new_password_confirm']) ? ' is-invalid' : '' ?>" type="password"
+                           id="new-password-confirm" name="new_password_confirm" autocomplete="new-password" required
+                           <?= isset($fieldErrors['new_password_confirm']) ? 'aria-invalid="true" aria-describedby="new-password-confirm-error"' : '' ?>>
+                    <?php if (isset($fieldErrors['new_password_confirm'])): ?>
+                        <p class="form-error" id="new-password-confirm-error"><?= e($fieldErrors['new_password_confirm']) ?></p>
+                    <?php endif; ?>
+                </div>
+                <button type="submit" class="btn btn-primary"><?= e(t('users.password_submit')) ?></button>
+            </form>
+        </div>
+    </section>
+</div>
+<?php require STRUCTURA_INCLUDES . '/admin_footer.php'; ?>

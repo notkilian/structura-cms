@@ -7,6 +7,8 @@ if (!defined('STRUCTURA_ROOT')) {
 }
 
 $activeNav = $activeNav ?? '';
+$navUser = current_user();
+$navIsAdmin = is_admin_user($navUser);
 ?><aside class="sidebar" id="admin-sidebar" aria-label="<?= e(t('nav.main_aria')) ?>">
     <div class="sidebar-brand">
         <a class="brand" href="<?= e(url('administrator/')) ?>">
@@ -40,19 +42,26 @@ $activeNav = $activeNav ?? '';
 
         <p class="nav-group-label" id="nav-group-admin"><?= e(t('nav.management')) ?></p>
         <ul class="nav-list" aria-labelledby="nav-group-admin">
+            <?php if ($navIsAdmin): ?>
+                <li>
+                    <a class="nav-item<?= $activeNav === 'users' ? ' is-active' : '' ?>" href="<?= e(url('administrator/users/')) ?>"<?= $activeNav === 'users' ? ' aria-current="page"' : '' ?>>
+                        <?= svg_icon('users', 18) ?><span><?= e(t('nav.users')) ?></span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="<?= e(url('administrator/settings/')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>
+                        <?= svg_icon('settings', 18) ?><span><?= e(t('nav.settings')) ?></span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-item<?= $activeNav === 'updates' ? ' is-active' : '' ?>" href="<?= e(url('administrator/updates/')) ?>"<?= $activeNav === 'updates' ? ' aria-current="page"' : '' ?>>
+                        <?= svg_icon('updates', 18) ?><span><?= e(t('nav.updates')) ?></span>
+                    </a>
+                </li>
+            <?php endif; ?>
             <li>
-                <a class="nav-item<?= $activeNav === 'users' ? ' is-active' : '' ?>" href="<?= e(url('administrator/users/')) ?>"<?= $activeNav === 'users' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('users', 18) ?><span><?= e(t('nav.users')) ?></span>
-                </a>
-            </li>
-            <li>
-                <a class="nav-item<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="<?= e(url('administrator/settings/')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('settings', 18) ?><span><?= e(t('nav.settings')) ?></span>
-                </a>
-            </li>
-            <li>
-                <a class="nav-item<?= $activeNav === 'updates' ? ' is-active' : '' ?>" href="<?= e(url('administrator/updates/')) ?>"<?= $activeNav === 'updates' ? ' aria-current="page"' : '' ?>>
-                    <?= svg_icon('updates', 18) ?><span><?= e(t('nav.updates')) ?></span>
+                <a class="nav-item<?= $activeNav === 'profile' ? ' is-active' : '' ?>" href="<?= e(url('administrator/profile/')) ?>"<?= $activeNav === 'profile' ? ' aria-current="page"' : '' ?>>
+                    <?= svg_icon('key', 18) ?><span><?= e(t('nav.profile')) ?></span>
                 </a>
             </li>
         </ul>
