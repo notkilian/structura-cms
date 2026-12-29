@@ -35,6 +35,5 @@ $bodyClass = $bodyClass ?? '';
                 <p class="site-tagline"><?= e($siteTagline) ?></p>
             <?php endif; ?>
         </div>
-        <?= language_switcher('lang-switch--site') ?>
     </div>
 </header>

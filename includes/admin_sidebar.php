@@ -50,6 +50,11 @@ $activeNav = $activeNav ?? '';
                     <?= svg_icon('settings', 18) ?><span><?= e(t('nav.settings')) ?></span>
                 </a>
             </li>
+            <li>
+                <a class="nav-item<?= $activeNav === 'updates' ? ' is-active' : '' ?>" href="<?= e(url('administrator/updates/')) ?>"<?= $activeNav === 'updates' ? ' aria-current="page"' : '' ?>>
+                    <?= svg_icon('updates', 18) ?><span><?= e(t('nav.updates')) ?></span>
+                </a>
+            </li>
         </ul>
     </nav>
 

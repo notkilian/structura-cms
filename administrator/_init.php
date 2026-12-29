@@ -10,6 +10,8 @@ declare(strict_types=1);
  * Konstante STRUCTURA_AUTH_PUBLIC auf true.
  */
 
+define('STRUCTURA_ADMIN_AREA', true);
+
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 structura_session_start();
 send_security_headers(true);
@@ -20,4 +22,9 @@ if (!is_installed()) {
 
 if (!defined('STRUCTURA_AUTH_PUBLIC') || STRUCTURA_AUTH_PUBLIC !== true) {
     require_admin();
+
+    // Die Sprachumschaltung gibt es nur im angemeldeten Administrationsbereich.
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['lang'])) {
+        structura_handle_language_switch();
+    }
 }

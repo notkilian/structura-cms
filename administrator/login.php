@@ -61,9 +61,6 @@ $siteTitle = setting('site_title', 'Structura');
 
     <section class="login-panel">
         <div class="login-card">
-            <div class="login-card-top">
-                <?= language_switcher('lang-switch--login') ?>
-            </div>
             <h1 class="login-title"><?= e(t('login.title')) ?></h1>
             <p class="login-lead"><?= e(t('login.lead')) ?></p>
 

@@ -21,11 +21,7 @@ require_once __DIR__ . '/posts.php';
 require_once __DIR__ . '/template.php';
 require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/i18n.php';
-
-// Sprachwahl über ?lang=<code> wird vor jeder Ausgabe verarbeitet.
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['lang'])) {
-    structura_handle_language_switch();
-}
+require_once __DIR__ . '/upgrade.php';
 
 $timezone = (string) config('app.timezone', 'Europe/Berlin');
 if (!in_array($timezone, timezone_identifiers_list(), true)) {
