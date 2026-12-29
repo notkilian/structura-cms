@@ -7,7 +7,6 @@ declare(strict_types=1);
  * Die Sprachpakete liegen als Kern-Dateien unter includes/lang/<code>.php.
  * Die gewählte Sprache wird nie in einer Datei gespeichert, sondern:
  * - im Browser-Cookie (Sprachwahl über die Umschaltung oben rechts),
- * - in der Session (Administration und Installer),
  * - als Standardsprache der Website in der Datenbank (settings.site_language).
  * Ein Update, das die Kern-Dateien überschreibt, lässt die Sprachwahl intakt.
  */
@@ -71,7 +70,7 @@ function is_valid_language(string $code): bool
 /**
  * Aktuelle Sprache der Anfrage.
  *
- * Reihenfolge: Browser-Cookie (bewusste Sprachwahl) vor Session vor
+ * Reihenfolge: Browser-Cookie (bewusste Sprachwahl) vor
  * Website-Standardsprache aus der Datenbank vor Deutsch.
  */
 function current_language(bool $refresh = false): string
@@ -87,16 +86,6 @@ function current_language(bool $refresh = false): string
         $candidate = strtolower(trim($cookie));
         if (is_valid_language($candidate)) {
             return $language = $candidate;
-        }
-    }
-
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        $session = $_SESSION['structura_lang'] ?? null;
-        if (is_string($session)) {
-            $candidate = strtolower(trim($session));
-            if (is_valid_language($candidate)) {
-                return $language = $candidate;
-            }
         }
     }
 
@@ -151,7 +140,7 @@ function language_name(?string $code = null): string
 }
 
 /**
- * Speichert die Sprachwahl für diesen Browser (Cookie und ggf. Session).
+ * Speichert die Sprachwahl für diesen Browser im Cookie.
  */
 function set_language(string $code): bool
 {
@@ -160,9 +149,7 @@ function set_language(string $code): bool
         return false;
     }
 
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        $_SESSION['structura_lang'] = $code;
-    }
+    $_COOKIE[STRUCTURA_LANGUAGE_COOKIE] = $code;
 
     if (!headers_sent()) {
         setcookie(STRUCTURA_LANGUAGE_COOKIE, $code, [
@@ -187,6 +174,9 @@ function language_current_url(): string
     $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
     $path = parse_url($uri, PHP_URL_PATH);
     $path = is_string($path) && $path !== '' ? $path : '/';
+    // Genau ein führender Schrägstrich: Backslashes gelten in Browsern wie "/"
+    // und dürfen nicht zu einer Adresse wie "//fremde-domain" führen.
+    $path = '/' . ltrim(str_replace('\\', '/', $path), '/');
 
     $query = parse_url($uri, PHP_URL_QUERY);
     $params = [];
@@ -260,6 +250,30 @@ function t(string $key, array $params = []): string
     }
 
     return $text;
+}
+
+/**
+ * Text mit Code-Bausteinen: benannte Platzhalter wie {config} werden als
+ * <code>…</code> eingesetzt. Der übrige Text und alle weiteren Parameter
+ * werden für die HTML-Ausgabe escaped.
+ *
+ * @param array<string, string> $codes
+ * @param array<string, string|int> $params
+ */
+function t_code(string $key, array $codes = [], array $params = []): string
+{
+    $replace = [];
+    $codeHtml = [];
+    $index = 0;
+    foreach ($codes as $name => $code) {
+        $token = "\x01code" . $index . "\x02";
+        $replace[$name] = $token;
+        $codeHtml[$token] = '<code>' . e((string) $code) . '</code>';
+        $index++;
+    }
+
+    $html = e(t($key, $replace + $params));
+    return strtr($html, $codeHtml);
 }
 
 /**

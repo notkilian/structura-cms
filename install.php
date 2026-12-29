@@ -320,8 +320,8 @@ function install_render_success(array $summary): never
         <div class="alert-body">
             <p class="alert-title"><?= e(t('install.sec_title')) ?></p>
             <ul class="setup-list">
-                <li><?= e(t('install.sec_1a')) ?><code>install.php</code><?= e(t('install.sec_1b')) ?><code>includes/config.php</code><?= e(t('install.sec_1c')) ?></li>
-                <li><?= e(t('install.sec_2a')) ?><code>includes/config.php</code><?= e(t('install.sec_2b')) ?><code>includes/</code><?= e(t('install.sec_2c')) ?><code>.htaccess</code><?= e(t('install.sec_2d')) ?></li>
+                <li><?= t_code('install.sec_1', ['installer' => 'install.php', 'config' => 'includes/config.php']) ?></li>
+                <li><?= t_code('install.sec_2', ['config' => 'includes/config.php', 'dir' => 'includes/', 'htaccess' => '.htaccess']) ?></li>
             </ul>
         </div>
     </div>
@@ -615,7 +615,7 @@ switch ($step) {
                     <?php if (isset($fieldErrors['host'])): ?>
                         <p class="form-error" id="db-host-error"><?= e($fieldErrors['host']) ?></p>
                     <?php else: ?>
-                        <p class="form-hint" id="db-host-hint"><?= e(t('install.db_host_hint_1')) ?><code>localhost</code><?= e(t('install.db_host_hint_2')) ?><code>127.0.0.1</code><?= e(t('install.db_host_hint_3')) ?></p>
+                        <p class="form-hint" id="db-host-hint"><?= t_code('install.db_host_hint', ['localhost' => 'localhost', 'ip' => '127.0.0.1']) ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="form-group form-group--port">
@@ -761,7 +761,7 @@ switch ($step) {
         </dl>
         <div class="alert alert-info">
             <span class="alert-icon"><?= svg_icon('info', 18) ?></span>
-            <p class="alert-text"><?= e(t('install.sum_info_1')) ?><code>users</code><?= e(t('install.sum_info_2')) ?><code>posts</code><?= e(t('install.sum_info_3')) ?><code>settings</code><?= e(t('install.sum_info_4')) ?><code>includes/config.php</code><?= e(t('install.sum_info_5')) ?></p>
+            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'posts' => 'posts', 'settings' => 'settings', 'config' => 'includes/config.php']) ?></p>
         </div>
         <form class="setup-actions" method="post" action="<?= e(install_link('install.php')) ?>">
             <?= csrf_field() ?>

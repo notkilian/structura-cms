@@ -50,6 +50,33 @@
         });
     }
 
+    // Sprachmenü schließen (Klick außerhalb oder Escape)
+    var langSwitches = document.querySelectorAll('.lang-switch');
+    if (langSwitches.length > 0) {
+        document.addEventListener('click', function (event) {
+            Array.prototype.forEach.call(langSwitches, function (details) {
+                if (details.open && !details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') {
+                return;
+            }
+            Array.prototype.forEach.call(langSwitches, function (details) {
+                if (details.open) {
+                    details.open = false;
+                    var summary = details.querySelector('summary');
+                    if (summary) {
+                        summary.focus();
+                    }
+                }
+            });
+        });
+    }
+
     // Flash-Hinweise schließen
     var dismissButtons = document.querySelectorAll('[data-dismiss-alert]');
     Array.prototype.forEach.call(dismissButtons, function (button) {
