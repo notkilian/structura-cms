@@ -48,6 +48,13 @@ $navIsAdmin = is_admin_user($navUser);
                         <?= svg_icon('users', 18) ?><span><?= e(t('nav.users')) ?></span>
                     </a>
                 </li>
+            <?php endif; ?>
+            <li>
+                <a class="nav-item<?= $activeNav === 'media' ? ' is-active' : '' ?>" href="<?= e(url('administrator/media/')) ?>"<?= $activeNav === 'media' ? ' aria-current="page"' : '' ?>>
+                    <?= svg_icon('folder', 18) ?><span><?= e(t('nav.media')) ?></span>
+                </a>
+            </li>
+            <?php if ($navIsAdmin): ?>
                 <li>
                     <a class="nav-item<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="<?= e(url('administrator/settings/')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>
                         <?= svg_icon('settings', 18) ?><span><?= e(t('nav.settings')) ?></span>

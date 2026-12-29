@@ -5,6 +5,7 @@
  * - Mobile-Navigation (Seitenleiste ein-/ausklappen)
  * - Schließen von Flash-Hinweisen
  * - Automatische Slug-Vorschau beim Erstellen eines Beitrags oder einer Kategorie
+ * - Alle auswählen im Dateibrowser
  */
 (function () {
     'use strict';
@@ -133,26 +134,30 @@
         }
     });
 
-    // Logo-Vorschau in den Einstellungen aktualisieren
-    var logoSelects = document.querySelectorAll('[data-logo-select]');
-    Array.prototype.forEach.call(logoSelects, function (select) {
-        var scope = select.form || document;
-        var preview = scope.querySelector('[data-logo-preview]');
-        var image = scope.querySelector('[data-logo-preview-image]');
-        if (!preview || !image) {
+    // Dateibrowser: alle Einträge auswählen bzw. Auswahl zurücksetzen
+    var mediaSelectAll = document.querySelectorAll('[data-media-select-all]');
+    Array.prototype.forEach.call(mediaSelectAll, function (master) {
+        var scope = master.closest('.media-panel') || document;
+        var boxes = Array.prototype.slice.call(scope.querySelectorAll('.media-table input[name="items[]"]'));
+        if (boxes.length === 0) {
             return;
         }
 
-        select.addEventListener('change', function () {
-            var option = select.options[select.selectedIndex];
-            var url = option ? (option.getAttribute('data-logo-url') || '') : '';
-            if (url) {
-                image.src = url;
-                preview.hidden = false;
-            } else {
-                image.removeAttribute('src');
-                preview.hidden = true;
-            }
+        var syncMaster = function () {
+            var checked = boxes.filter(function (box) { return box.checked; }).length;
+            master.checked = checked === boxes.length;
+            master.indeterminate = checked > 0 && checked < boxes.length;
+        };
+
+        master.addEventListener('change', function () {
+            Array.prototype.forEach.call(boxes, function (box) {
+                box.checked = master.checked;
+            });
+            master.indeterminate = false;
+        });
+
+        Array.prototype.forEach.call(boxes, function (box) {
+            box.addEventListener('change', syncMaster);
         });
     });
 })();

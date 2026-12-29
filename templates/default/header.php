@@ -12,6 +12,12 @@ $bodyClass = $bodyClass ?? '';
 $headerCategories = is_array($headerCategories ?? null) ? $headerCategories : [];
 $activeCategorySlug = is_string($activeCategorySlug ?? null) ? $activeCategorySlug : '';
 $siteLogoUrl = is_string($siteLogoUrl ?? null) ? $siteLogoUrl : (function_exists('site_logo_url') ? site_logo_url() : '');
+$siteShowTitle = isset($siteShowTitle)
+    ? (bool) $siteShowTitle
+    : (function_exists('site_show_title_enabled') ? site_show_title_enabled() : true);
+$showLogo = $siteLogoUrl !== '';
+// Ohne Logo bleibt der Titel immer sichtbar; mit Logo steuert die Einstellung die Anzeige.
+$showTitle = !$showLogo || $siteShowTitle;
 ?><!doctype html>
 <html lang="<?= e(language_html_code()) ?>">
 <head>
@@ -32,7 +38,21 @@ $siteLogoUrl = is_string($siteLogoUrl ?? null) ? $siteLogoUrl : (function_exists
 <header class="site-header" data-nav-breakpoint="640">
     <div class="site-header-inner">
         <div class="site-brand">
-            <?php if ($siteLogoUrl !== ''): ?>
+            <?php if ($showLogo && $showTitle): ?>
+                <?php if (!empty($siteTitleIsHeading)): ?>
+                    <h1 class="site-title site-title--with-logo">
+                        <a class="site-brand-link" href="<?= e(url('/')) ?>">
+                            <img class="site-logo" src="<?= e($siteLogoUrl) ?>" alt="">
+                            <span class="site-title-text"><?= e($siteTitle) ?></span>
+                        </a>
+                    </h1>
+                <?php else: ?>
+                    <a class="site-title site-title--with-logo" href="<?= e(url('/')) ?>">
+                        <img class="site-logo" src="<?= e($siteLogoUrl) ?>" alt="">
+                        <span class="site-title-text"><?= e($siteTitle) ?></span>
+                    </a>
+                <?php endif; ?>
+            <?php elseif ($showLogo): ?>
                 <?php if (!empty($siteTitleIsHeading)): ?>
                     <h1 class="site-title site-title--logo">
                         <a class="site-logo-link" href="<?= e(url('/')) ?>">

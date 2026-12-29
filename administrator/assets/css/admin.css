@@ -1631,6 +1631,324 @@ textarea.form-control {
     min-width: 165px;
 }
 
+/* Einstellungen: Logo-Feld mit Dateibrowser */
+.form-group .field-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-700);
+}
+
+.form-hint--success {
+    color: var(--green-700);
+    font-weight: 500;
+}
+
+.logo-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.logo-field .logo-preview {
+    flex: 0 1 240px;
+    min-width: 160px;
+    margin-top: 0;
+}
+
+.logo-field-body {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.logo-field-path {
+    max-width: 100%;
+    margin: 0;
+    padding: 5px 8px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-800);
+    overflow-wrap: anywhere;
+}
+
+.logo-field-path.is-empty {
+    font-family: var(--font-sans);
+    color: var(--ink-500);
+}
+
+.logo-field-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-group .logo-remove {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-700);
+    cursor: pointer;
+}
+
+.form-group .logo-remove input {
+    margin: 0;
+}
+
+/* ==========================================================================
+   Dateibrowser
+   ========================================================================== */
+
+.media-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px 20px;
+}
+
+.media-tool {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.media-tool label {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-700);
+}
+
+.media-tool-row {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.media-tool-row .form-control {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.media-tool-row .btn {
+    flex: 0 0 auto;
+}
+
+.media-tool .form-hint {
+    margin-top: 0;
+}
+
+.media-file-input {
+    height: auto;
+    min-height: 36px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.media-tool--upload .media-tool-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.media-tool--upload .media-file-input {
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+.media-tool--upload .btn {
+    width: 100%;
+}
+
+.media-panel .empty-state {
+    padding: 28px 22px;
+}
+
+.media-breadcrumb-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.media-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.media-breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.media-breadcrumb-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.media-breadcrumb-list li + li::before {
+    content: "/";
+    font-weight: 400;
+    color: var(--ink-400);
+}
+
+.media-crumb {
+    color: var(--ink-600);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.media-crumb:hover {
+    color: var(--blue-600);
+    text-decoration: underline;
+}
+
+.media-crumb.is-current {
+    color: var(--ink-900);
+}
+
+.media-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-600);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.media-up:hover {
+    color: var(--blue-600);
+    text-decoration: underline;
+}
+
+.media-extract-note {
+    margin-top: 6px;
+}
+
+.media-table {
+    min-width: 720px;
+}
+
+.media-table td {
+    vertical-align: middle;
+}
+
+.media-table th.media-col-check,
+.media-table td.media-col-check {
+    width: 36px;
+    padding-right: 4px;
+    text-align: center;
+}
+
+.media-table th.media-col-check input,
+.media-table td.media-col-check input {
+    margin: 0;
+    vertical-align: middle;
+}
+
+.media-table th:nth-child(3) {
+    width: 110px;
+}
+
+.media-table th:nth-child(4) {
+    width: 170px;
+}
+
+.media-table th:nth-child(5) {
+    width: 260px;
+}
+
+.media-item-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink-900);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.media-item-name:hover {
+    color: var(--blue-600);
+    text-decoration: underline;
+}
+
+.media-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.media-file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--ink-600);
+}
+
+.media-item-name--folder .media-file-icon {
+    background: var(--blue-50);
+    border-color: var(--blue-100);
+    color: var(--blue-600);
+}
+
+.media-thumb {
+    display: block;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 34px;
+    object-fit: contain;
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.media-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.media-inline-form {
+    display: inline-flex;
+    margin: 0;
+}
+
 /* ==========================================================================
    Beitragseditor
    ========================================================================== */
@@ -2470,6 +2788,20 @@ textarea.form-control {
 
     .check-item .badge {
         margin-left: 29px;
+    }
+}
+
+@media (max-width: 760px) {
+    .media-tools {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .media-breadcrumb-bar {
+        padding: 10px 12px;
+    }
+
+    .logo-field .logo-preview {
+        flex-basis: 100%;
     }
 }
 

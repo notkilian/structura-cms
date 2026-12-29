@@ -19,6 +19,7 @@ if (!is_installed()) {
 $siteTitle = setting('site_title', 'Structura');
 $siteTagline = setting('site_tagline', '');
 $siteLogoUrl = site_logo_url();
+$siteShowTitle = site_show_title_enabled();
 $route = is_string($_GET['route'] ?? null) ? (string) $_GET['route'] : 'home';
 
 $headerCategories = categories_all();
@@ -31,6 +32,7 @@ $baseVars = [
     'siteTitle' => $siteTitle,
     'siteTagline' => $siteTagline,
     'siteLogoUrl' => $siteLogoUrl,
+    'siteShowTitle' => $siteShowTitle,
     'headerCategories' => $headerCategories,
     'categoriesById' => $categoriesById,
 ];

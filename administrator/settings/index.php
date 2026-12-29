@@ -13,10 +13,21 @@ $input = [
     'site_title' => setting('site_title', 'Structura'),
     'site_tagline' => setting('site_tagline', ''),
     'site_logo' => site_logo_path(),
+    'site_show_title' => site_show_title_enabled() ? '1' : '0',
     'site_language' => $storedLanguage,
 ];
 $fieldErrors = [];
 $errors = [];
+$logoPicked = false;
+
+// Rückgabe aus dem Dateibrowser: ?logo=<relativer Pfad> bzw. ?logo= (kein Logo).
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && array_key_exists('logo', $_GET) && is_string($_GET['logo'])) {
+    $requestedLogo = trim($_GET['logo']);
+    if ($requestedLogo === '' || site_logo_is_allowed($requestedLogo)) {
+        $input['site_logo'] = $requestedLogo;
+        $logoPicked = $requestedLogo !== '';
+    }
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     verify_csrf();
@@ -25,8 +36,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'site_title' => trim(post_string('site_title')),
         'site_tagline' => trim(post_string('site_tagline')),
         'site_logo' => trim(post_string('site_logo')),
+        // Fehlt das Feld (z. B. bei einem älteren Formular), bleibt die bisherige Einstellung erhalten.
+        'site_show_title' => array_key_exists('site_show_title', $_POST) ? post_string('site_show_title') : (site_show_title_enabled() ? '1' : '0'),
         'site_language' => strtolower(trim(post_string('site_language', 'de'))),
     ];
+    if (post_string('site_logo_remove') === '1') {
+        $input['site_logo'] = '';
+    }
 
     if ($input['site_title'] === '') {
         $fieldErrors['site_title'] = t('settings.error_title_required');
@@ -40,6 +56,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if ($input['site_logo'] !== '' && !site_logo_is_allowed($input['site_logo'])) {
         $fieldErrors['site_logo'] = t('settings.error_logo_invalid');
+    }
+
+    if (!in_array($input['site_show_title'], ['1', '0'], true)) {
+        $fieldErrors['site_show_title'] = t('settings.error_show_title_invalid');
     }
 
     if (!is_valid_language($input['site_language'])) {
@@ -58,13 +78,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     http_response_code(422);
 }
 
-$availableLogos = site_logo_available_images(site_logo_path());
 $logoPreviewUrl = $input['site_logo'] !== '' ? site_logo_url_for($input['site_logo']) : '';
 $dbVersion = (string) db()->query('SELECT VERSION()')->fetchColumn();
 $templateName = active_template();
 $logoTemplateHint = $templateName !== 'default' ? ' ' . t('settings.logo_template_hint', ['template' => $templateName]) : '';
 $logoHint = t('settings.logo_hint') . $logoTemplateHint;
-$logoEmptyHint = t('settings.logo_empty') . $logoTemplateHint;
 $languages = available_languages();
 
 $pageTitle = t('settings.title');
@@ -76,6 +94,9 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
     <div class="page-head-text">
         <h1><?= e(t('settings.title')) ?></h1>
         <p class="page-lead"><?= e(t('settings.lead')) ?></p>
+    </div>
+    <div class="page-actions">
+        <button type="submit" form="settings-form" class="btn btn-primary"><?= svg_icon('check', 15) ?><?= e(t('settings.submit')) ?></button>
     </div>
 </div>
 
@@ -99,7 +120,7 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="<?= e(url('administrator/settings/')) ?>" novalidate>
+            <form id="settings-form" method="post" action="<?= e(url('administrator/settings/')) ?>" novalidate>
                 <?= csrf_field() ?>
                 <div class="form-group">
                     <label for="setting-title"><?= e(t('settings.site_title_label')) ?> <span class="req" aria-hidden="true">*</span></label>
@@ -124,29 +145,51 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                     <?php endif; ?>
                 </div>
                 <div class="form-group">
-                    <label for="setting-logo"><?= e(t('settings.logo_label')) ?></label>
-                    <select class="form-control<?= isset($fieldErrors['site_logo']) ? ' is-invalid' : '' ?>" id="setting-logo" name="site_logo" data-logo-select
-                            <?= isset($fieldErrors['site_logo']) ? 'aria-invalid="true" aria-describedby="setting-logo-error"' : 'aria-describedby="setting-logo-hint"' ?>>
-                        <option value=""><?= e(t('settings.logo_none')) ?></option>
-                        <?php foreach ($availableLogos as $logoPath): ?>
-                            <option value="<?= e($logoPath) ?>" data-logo-url="<?= e(site_logo_public_url($logoPath)) ?>"<?= $input['site_logo'] === $logoPath ? ' selected' : '' ?>><?= e($logoPath) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($fieldErrors['site_logo'])): ?>
-                        <p class="form-error" id="setting-logo-error"><?= e($fieldErrors['site_logo']) ?></p>
-                    <?php elseif ($availableLogos === []): ?>
-                        <p class="form-hint" id="setting-logo-hint"><?= e($logoEmptyHint) ?></p>
-                    <?php else: ?>
-                        <p class="form-hint" id="setting-logo-hint"><?= e($logoHint) ?></p>
-                    <?php endif; ?>
-                    <div class="logo-preview" data-logo-preview<?= $logoPreviewUrl === '' ? ' hidden' : '' ?>>
-                        <p class="logo-preview-label"><?= e(t('settings.logo_preview')) ?></p>
-                        <div class="logo-preview-frame">
-                            <img<?= $logoPreviewUrl !== '' ? ' src="' . e($logoPreviewUrl) . '"' : '' ?> alt="" data-logo-preview-image>
+                    <span class="field-label" id="setting-logo-label"><?= e(t('settings.logo_label')) ?></span>
+                    <input type="hidden" id="setting-logo" name="site_logo" value="<?= e($input['site_logo']) ?>">
+                    <div class="logo-field" role="group" aria-labelledby="setting-logo-label">
+                        <div class="logo-preview" data-logo-preview<?= $logoPreviewUrl === '' ? ' hidden' : '' ?>>
+                            <p class="logo-preview-label"><?= e(t('settings.logo_preview')) ?></p>
+                            <div class="logo-preview-frame">
+                                <img<?= $logoPreviewUrl !== '' ? ' src="' . e($logoPreviewUrl) . '"' : '' ?> alt="">
+                            </div>
+                        </div>
+                        <div class="logo-field-body">
+                            <p class="logo-field-path<?= $input['site_logo'] === '' ? ' is-empty' : '' ?>"><?= e($input['site_logo'] !== '' ? $input['site_logo'] : t('settings.logo_none')) ?></p>
+                            <div class="logo-field-actions">
+                                <a class="btn btn-secondary" href="<?= e(url('administrator/media/?select=logo')) ?>"><?= svg_icon('folder', 15) ?><?= e(t('settings.logo_choose')) ?></a>
+                            </div>
+                            <?php if ($input['site_logo'] !== ''): ?>
+                                <label class="logo-remove" for="setting-logo-remove">
+                                    <input type="checkbox" id="setting-logo-remove" name="site_logo_remove" value="1">
+                                    <span><?= e(t('settings.logo_remove')) ?></span>
+                                </label>
+                            <?php endif; ?>
                         </div>
                     </div>
+                    <?php if (isset($fieldErrors['site_logo'])): ?>
+                        <p class="form-error" id="setting-logo-error"><?= e($fieldErrors['site_logo']) ?></p>
+                    <?php else: ?>
+                        <?php if ($logoPicked): ?>
+                            <p class="form-hint form-hint--success" id="setting-logo-picked"><?= e(t('settings.logo_selected_hint')) ?></p>
+                        <?php endif; ?>
+                        <p class="form-hint" id="setting-logo-hint"><?= e($logoHint) ?></p>
+                    <?php endif; ?>
                 </div>
                 <div class="form-group">
+                    <label for="setting-show-title"><?= e(t('settings.show_title_label')) ?></label>
+                    <select class="form-control<?= isset($fieldErrors['site_show_title']) ? ' is-invalid' : '' ?>" id="setting-show-title" name="site_show_title"
+                            <?= isset($fieldErrors['site_show_title']) ? 'aria-invalid="true" aria-describedby="setting-show-title-error"' : 'aria-describedby="setting-show-title-hint"' ?>>
+                        <option value="1"<?= $input['site_show_title'] === '1' ? ' selected' : '' ?>><?= e(t('settings.show_title_yes')) ?></option>
+                        <option value="0"<?= $input['site_show_title'] === '0' ? ' selected' : '' ?>><?= e(t('settings.show_title_no')) ?></option>
+                    </select>
+                    <?php if (isset($fieldErrors['site_show_title'])): ?>
+                        <p class="form-error" id="setting-show-title-error"><?= e($fieldErrors['site_show_title']) ?></p>
+                    <?php else: ?>
+                        <p class="form-hint" id="setting-show-title-hint"><?= e(t('settings.show_title_hint')) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div class="form-group form-group--last">
                     <label for="setting-language"><?= e(t('settings.language_label')) ?></label>
                     <select class="form-control<?= isset($fieldErrors['site_language']) ? ' is-invalid' : '' ?>" id="setting-language" name="site_language"
                             <?= isset($fieldErrors['site_language']) ? 'aria-invalid="true" aria-describedby="setting-language-error"' : 'aria-describedby="setting-language-hint"' ?>>
@@ -160,7 +203,6 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                         <p class="form-hint" id="setting-language-hint"><?= e(t('settings.language_hint')) ?></p>
                     <?php endif; ?>
                 </div>
-                <button type="submit" class="btn btn-primary"><?= e(t('settings.submit')) ?></button>
             </form>
         </div>
     </section>

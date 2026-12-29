@@ -37,6 +37,7 @@ const UPGRADE_REQUIRED_FILES = [
     'administrator/index.php',
     'includes/bootstrap.php',
     'includes/settings.php',
+    'includes/media.php',
     'includes/i18n.php',
     'includes/users.php',
     'includes/categories.php',

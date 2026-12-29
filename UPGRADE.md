@@ -76,7 +76,7 @@ Nur Kern-Dateien werden übernommen:
 - `templates/default/` und `templates/.htaccess`
 - `public/` (komplett)
 
-Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/settings.php`, `includes/i18n.php`, `includes/users.php`, `includes/categories.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
+Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/settings.php`, `includes/media.php`, `includes/i18n.php`, `includes/users.php`, `includes/categories.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`. Ab Version 1.0.2 ist `includes/settings.php` Pflichtdatei, ab Version 1.1.0 zusätzlich `includes/media.php`.
 
 Nicht erlaubt und führen zur Ablehnung des ganzen Pakets:
 
@@ -97,7 +97,7 @@ Kern sind alle versionierten Projektdateien:
 
 - `index.php`, `install.php`, `upgrade.json`, `README.md`, `UPGRADE.md`, `.htaccess`
 - `administrator/` (komplett)
-- `includes/` (ohne `config.php`), darunter `i18n.php`, `upgrade.php` und `lang/` mit den fünf Sprachpaketen
+- `includes/` (ohne `config.php`), darunter `i18n.php`, `media.php`, `upgrade.php` und `lang/` mit den fünf Sprachpaketen
 - `templates/default/` und `templates/.htaccess`
 - `public/`
 
@@ -109,8 +109,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 |---|---|---|
 | Konfiguration | `includes/config.php` | Wird vom Installer erzeugt. Enthält Datenbankzugang, `base_path`, aktives Template und Zeitzone. Steht in `.gitignore` und ist nie in einem Release-Paket. |
 | Eigenes Template | `templates/<eigener-name>/` | Eigenes Design, zum Beispiel `templates/site/`. In `includes/config.php` unter `app.template` eintragen. Der Name `default` ist dem Kern vorbehalten. |
-| Inhalte und Einstellungen | Datenbank | Beiträge, Kategorien, Benutzerkonten und Rollen, Website-Titel, Kurzbeschreibung, Website-Sprache (`settings.site_language`) und Logo (`settings.site_logo`, relativer Pfad unter `public/`). |
-| Eigene Logo-Dateien | `public/` (z. B. `public/logo.svg` oder `public/assets/images/logo.svg`) | Dateien, die nicht im Upgrade-Paket liegen, werden bei Updates nicht verändert. In den Einstellungen als Logo auswählbar. |
+| Inhalte und Einstellungen | Datenbank | Beiträge, Kategorien, Benutzerkonten und Rollen, Website-Titel, Kurzbeschreibung, Website-Sprache (`settings.site_language`), Logo (`settings.site_logo`, relativer Pfad unter `public/`) und Titel-Option (`settings.site_show_title`, `1` oder `0`). |
+| Eigene Dateien unter `public/` | `public/` (z. B. `public/logo.svg`, `public/assets/images/logo.svg` oder Unterordner) | Dateien, die nicht im Upgrade-Paket liegen, werden bei Updates nicht verändert. Sie lassen sich im Dateibrowser (Administratoren und Redakteure) verwalten und in den Einstellungen (nur Administratoren) als Logo auswählen. |
 | Persönliche Sprachwahl | Browser-Cookie `structura_lang` | Gilt nur im Administrationsbereich. Die Umschaltung oben rechts erscheint nur nach der Anmeldung; die Sprachpakete selbst sind Kern-Dateien unter `includes/lang/`. |
 
 `templates/default/` ist Kern und wird bei einem Update ersetzt. Wer das Standarddesign anpassen will, kopiert es nach `templates/eigenname/` und stellt `app.template` auf `eigenname` um. Eigene Templates stehen in `.gitignore` und gelangen nicht versehentlich ins Kern-Repository oder in ein Release-Paket.
@@ -128,7 +128,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 - Bestehende Installationen erhalten die Spalte `users.role` beim ersten Seitenaufruf automatisch (Standard `admin`) und zusätzlich über die idempotente Migration `20261229_0001_add_user_roles.sql`; das erneute Installieren der Kern-Dateien der Version 1.0.0 bleibt damit gefahrlos möglich.
 - Ab Version 1.0.1 kommen die Tabelle `categories` und die Spalte `posts.category_id` (nullable, Fremdschlüssel auf `categories.id` mit `ON DELETE SET NULL`) hinzu. Das Upgrade-Paket 1.0.1 führt dafür die idempotente Migration `20261229_0002_add_categories.sql` aus; zusätzlich legt die Anwendung fehlende Schema-Teile beim ersten Bedarf an. Ein Upgrade von 1.0.0 auf 1.0.1 überspringt bereits ausgeführte Migrationen (z. B. `20261229_0001_add_user_roles.sql`) und führt nur die neue Kategorien-Migration aus.
 - Version 1.0.2 enthält keine neue SQL-Migration. Logo (Einstellung `settings.site_logo`) und Hamburgermenü sind reine Datei- und Konfigurationsänderungen; Einstellungen, Inhalte und eigene Dateien unter `public/` bleiben erhalten.
-- Eigene Templates unter `templates/<eigenname>/` werden bei Updates nicht überschrieben. Ab 1.0.1 die Kategorienavigation aus `templates/default/header.php` in die eigene `header.php` übernehmen, damit die Kategorien im Website-Header erscheinen. Fehlen in einem älteren eigenen Template `category.php` oder `post_list.php`, verwendet Structura automatisch die Standarddateien und bindet weiterhin die eigene `header.php` und `footer.php` ein. Für die kategoriespezifische 404-Meldung in eigenen Templates `$notFoundText` wie in `templates/default/404.php` ausgeben. Ab 1.0.2 gehören das optionale Logo (`$siteLogoUrl` bzw. `site_logo_url()`) und der Menü-Schalter in `header.php` sowie `nav.js` und die passenden CSS-Regeln aus `templates/default/style.css` zum Standard-Template; eigene Templates müssen diese Teile übernehmen, um Logo und Hamburgermenü zu nutzen.
+- Version 1.1.0 enthält keine neue SQL-Migration. Titel-Option (Einstellung `settings.site_show_title`), Dateibrowser (für Administratoren und Redakteure) und die Umstellung der Logo-Auswahl auf den Dateibrowser (nur Administratoren) sind reine Datei- und Konfigurationsänderungen; Einstellungen, Inhalte und eigene Dateien unter `public/` bleiben erhalten.
+- Eigene Templates unter `templates/<eigenname>/` werden bei Updates nicht überschrieben. Ab 1.0.1 die Kategorienavigation aus `templates/default/header.php` in die eigene `header.php` übernehmen, damit die Kategorien im Website-Header erscheinen. Fehlen in einem älteren eigenen Template `category.php` oder `post_list.php`, verwendet Structura automatisch die Standarddateien und bindet weiterhin die eigene `header.php` und `footer.php` ein. Für die kategoriespezifische 404-Meldung in eigenen Templates `$notFoundText` wie in `templates/default/404.php` ausgeben. Ab 1.0.2 gehören das optionale Logo (`$siteLogoUrl` bzw. `site_logo_url()`) und der Menü-Schalter in `header.php` sowie `nav.js` und die passenden CSS-Regeln aus `templates/default/style.css` zum Standard-Template; ab 1.1.0 kommt die Titel-Option (`$siteShowTitle` bzw. `site_show_title_enabled()`) hinzu. Eigene Templates müssen diese Teile übernehmen, um Logo, Titel-Option und Hamburgermenü zu nutzen.
 
 ## Manuelles Update
 
@@ -150,7 +151,7 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 
 Vor jedem Release:
 
-1. `STRUCTURA_VERSION` in `includes/bootstrap.php` für ein neues Release erhöhen, z. B. auf `1.1.0`. Nur wenn dieselbe Version bewusst erneut gebaut wird, bleibt der Wert unverändert.
+1. `STRUCTURA_VERSION` in `includes/bootstrap.php` für ein neues Release erhöhen, z. B. auf `1.2.0`. Nur wenn dieselbe Version bewusst erneut gebaut wird, bleibt der Wert unverändert.
 2. `version` in `upgrade.json` auf denselben Wert setzen. Der Wert muss zu `STRUCTURA_VERSION` passen und darf gleich der installierten Version sein (Neuinstallation der Kern-Dateien); ältere Versionen werden abgelehnt. `min_version` nennt die älteste Version, von der aus das Upgrade erlaubt ist.
 3. SQL-Migrationen unter `migrations/` ablegen (Dateiname mit Datum und Nummer).
 4. Paket direkt aus dem Repository bauen, damit keine Nutzerdatei enthalten ist.
@@ -158,13 +159,13 @@ Vor jedem Release:
 Hinweis für neue Kern-Pfade: Das Upgrade-System akzeptiert nur Pfade, die in der bereits installierten Version in `upgrade_is_core_file()` (`includes/upgrade.php`) erlaubt sind. Ein neuer Top-Level-Pfad (z. B. ein künftiges `plugins/`) muss deshalb zuerst in einer ausgelieferten Version freigegeben werden, bevor ein späteres Paket Dateien daraus mitbringt.
 
 ```bash
-git archive --format=zip --prefix=structura/ -o structura-core-1.1.0.zip HEAD
+git archive --format=zip --prefix=structura/ -o structura-core-1.2.0.zip HEAD
 ```
 
 Kontrolle, dass keine Konfiguration im Paket liegt:
 
 ```bash
-unzip -l structura-core-1.1.0.zip | grep "includes/config.php"
+unzip -l structura-core-1.2.0.zip | grep "includes/config.php"
 ```
 
 Der `grep` darf nichts finden. Unter `templates/` enthält das Paket nur `default/` und `.htaccess`. Eigene Templates und `includes/config.php` werden nicht versioniert und sind deshalb nie Teil des Archivs.

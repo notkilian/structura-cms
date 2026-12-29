@@ -49,6 +49,15 @@ function save_settings(array $values): void
 }
 
 /**
+ * Wahr, wenn der Website-Titel neben einem Logo im Header erscheinen soll
+ * (Standard: ja). Ohne Logo wird der Titel immer angezeigt.
+ */
+function site_show_title_enabled(): bool
+{
+    return setting('site_show_title', '1') !== '0';
+}
+
+/**
  * Erlaubte Dateiendungen für ein Logo aus dem Ordner public/.
  *
  * @var list<string>
@@ -93,59 +102,6 @@ function site_logo_is_allowed(string $relativePath): bool
         return false;
     }
     return str_starts_with($file, rtrim($publicDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
-}
-
-/**
- * Liefert alle Bilddateien aus public/, die als Logo gewählt werden können,
- * als relative Pfade (z. B. "assets/images/logo.svg").
- *
- * @param string $includePath Bereits gespeicherter Logopfad, der immer in der Liste enthalten sein muss.
- * @return list<string>
- */
-function site_logo_available_images(string $includePath = ''): array
-{
-    $publicDir = realpath(STRUCTURA_ROOT . '/public');
-    if ($publicDir === false || !is_dir($publicDir)) {
-        return [];
-    }
-
-    $images = [];
-    $base = rtrim($publicDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-    try {
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($publicDir, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::LEAVES_ONLY,
-            RecursiveIteratorIterator::CATCH_GET_CHILD
-        );
-        foreach ($iterator as $file) {
-            if (!$file instanceof SplFileInfo || $file->isLink() || !$file->isFile()) {
-                continue;
-            }
-            $real = realpath($file->getPathname());
-            if ($real === false || !str_starts_with($real, $base)) {
-                continue;
-            }
-            $relativePath = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($base)));
-            if (site_logo_is_valid_path($relativePath)) {
-                $images[] = $relativePath;
-                if (count($images) >= 500) {
-                    // Die Auswahlliste bleibt überschaubar; das gespeicherte Logo wird unten ergänzt.
-                    break;
-                }
-            }
-        }
-    } catch (UnexpectedValueException) {
-        // Nicht lesbare Unterordner überspringen; bereits gefundene Bilder bleiben nutzbar.
-    }
-
-    // Ein gültiges gespeichertes Logo bleibt auch dann wählbar, wenn der Scan es nicht findet
-    // (z. B. bei mehr als 500 Bildern oder einem nicht lesbaren Unterordner).
-    if ($includePath !== '' && !in_array($includePath, $images, true) && site_logo_is_allowed($includePath)) {
-        $images[] = $includePath;
-    }
-
-    sort($images, SORT_NATURAL | SORT_FLAG_CASE);
-    return $images;
 }
 
 /**

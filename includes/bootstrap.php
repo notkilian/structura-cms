@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('STRUCTURA_ROOT', dirname(__DIR__));
 define('STRUCTURA_INCLUDES', __DIR__);
-define('STRUCTURA_VERSION', '1.0.2');
+define('STRUCTURA_VERSION', '1.1.0');
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
@@ -24,6 +24,7 @@ require_once __DIR__ . '/template.php';
 require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/upgrade.php';
+require_once __DIR__ . '/media.php';
 
 $timezone = (string) config('app.timezone', 'Europe/Berlin');
 if (!in_array($timezone, timezone_identifiers_list(), true)) {

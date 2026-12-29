@@ -153,7 +153,7 @@ a:hover {
     text-decoration: none;
 }
 
-/* Logo statt des Text-Titels im Kopfbereich */
+/* Logo und/oder Titel im Kopfbereich */
 .site-logo-link {
     display: inline-flex;
     max-width: 100%;
@@ -170,6 +170,39 @@ a:hover {
     display: inline-flex;
     max-width: 100%;
     text-decoration: none;
+}
+
+/* Logo und Text-Titel nebeneinander (Titel anzeigen: Ja) */
+.site-title--with-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px 14px;
+    max-width: 100%;
+}
+
+.site-title--with-logo .site-brand-link {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    max-width: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-title--with-logo .site-brand-link:hover {
+    color: var(--blue-dark);
+    text-decoration: none;
+}
+
+.site-title--with-logo .site-logo {
+    height: clamp(34px, 5vw, 46px);
+    max-width: min(200px, 100%);
+}
+
+.site-title-text {
+    display: inline-block;
+    overflow-wrap: anywhere;
 }
 
 .site-logo {
