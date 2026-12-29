@@ -1,3 +1,4 @@
 # Nicht Teil von Core-Release-Paketen (git archive)
 /.gitignore export-ignore
+/.gitattributes export-ignore
 /PROMPT.md export-ignore
