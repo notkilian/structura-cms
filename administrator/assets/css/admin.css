@@ -104,7 +104,7 @@
     --sidebar-w: 236px;
     --topbar-h: 54px;
 
-    --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --font-sans: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     --focus-ring: 0 0 0 3px rgba(45, 124, 230, 0.3);
 }
@@ -506,6 +506,107 @@ code {
 .topbar-logout:hover {
     color: var(--red-600);
     background: var(--red-50);
+}
+
+/* Sprachumschaltung (obere rechte Ecke) */
+.lang-switch {
+    position: relative;
+    flex: none;
+}
+
+.lang-switch-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 8px;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink-700);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    user-select: none;
+}
+
+.lang-switch-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.lang-switch-toggle:hover,
+.lang-switch[open] .lang-switch-toggle {
+    color: var(--blue-700);
+    border-color: var(--blue-500);
+    background: var(--blue-50);
+}
+
+.lang-switch-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-color: var(--blue-500);
+}
+
+.lang-switch .icon {
+    flex: none;
+    display: block;
+}
+
+.lang-switch[open] .lang-switch-toggle .icon-chevron-down {
+    transform: rotate(180deg);
+}
+
+.lang-switch-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 70;
+    min-width: 176px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+
+.lang-switch-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-800);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.lang-switch-item:hover {
+    color: var(--blue-700);
+    background: var(--blue-50);
+    text-decoration: none;
+}
+
+.lang-switch-item.is-current {
+    color: var(--blue-700);
+    font-weight: 600;
+    background: var(--blue-50);
+}
+
+.lang-switch-item.is-current:hover {
+    background: var(--blue-100);
+}
+
+.lang-switch-check {
+    display: inline-flex;
+    flex: none;
+    color: var(--blue-600);
 }
 
 .icon-btn {
@@ -1036,6 +1137,7 @@ code {
    ========================================================================== */
 
 .table-wrap {
+    position: relative;
     overflow-x: auto;
 }
 
@@ -1684,6 +1786,12 @@ textarea.form-control {
     box-shadow: var(--shadow-lg);
 }
 
+.login-card-top {
+    display: flex;
+    justify-content: flex-end;
+    margin: -8px -6px 4px 0;
+}
+
 .login-title {
     font-size: 20px;
     font-weight: 600;
@@ -1754,6 +1862,29 @@ textarea.form-control {
     font-size: 12.5px;
     font-weight: 500;
     color: #a9bfdf;
+}
+
+.setup-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.setup-topbar .lang-switch-toggle {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #e8f0fb;
+}
+
+.setup-topbar .lang-switch-toggle:hover,
+.setup-topbar .lang-switch[open] .lang-switch-toggle {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.55);
+    color: #ffffff;
+}
+
+.setup-topbar .lang-switch-toggle:focus-visible {
+    border-color: #ffffff;
 }
 
 .setup-wrap {
@@ -2109,6 +2240,29 @@ textarea.form-control {
 
     .topbar-right {
         gap: 6px;
+    }
+
+    .topbar-right .topbar-divider {
+        display: none;
+    }
+
+    .lang-switch--topbar .lang-switch-toggle {
+        padding: 0 6px;
+        gap: 4px;
+    }
+
+    /* Auf schmalen Displays liegt der Schalter weiter links: Menü nach rechts öffnen. */
+    .lang-switch--topbar .lang-switch-menu {
+        right: auto;
+        left: 0;
+    }
+
+    .setup-topbar-label {
+        display: none;
+    }
+
+    .setup-topbar-inner {
+        padding: 0 14px;
     }
 
     .topbar-logout {

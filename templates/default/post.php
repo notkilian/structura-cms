@@ -22,7 +22,7 @@ require __DIR__ . '/header.php';
     <article class="post">
         <header class="post-header">
             <p class="post-back">
-                <a href="<?= e(url('/')) ?>">Alle Beiträge</a>
+                <a href="<?= e(url('/')) ?>"><?= e(t('site.all_posts')) ?></a>
             </p>
             <h1 class="post-title"><?= e($post['title']) ?></h1>
             <time class="post-date" datetime="<?= e(substr($publishedAt, 0, 10)) ?>"><?= e(format_date_long($publishedAt)) ?></time>
@@ -37,8 +37,8 @@ require __DIR__ . '/header.php';
         <?php endif; ?>
     </article>
 
-    <nav class="post-footer-nav" aria-label="Beitragsnavigation">
-        <a href="<?= e(url('/')) ?>">Alle Beiträge</a>
+    <nav class="post-footer-nav" aria-label="<?= e(t('site.post_nav_aria')) ?>">
+        <a href="<?= e(url('/')) ?>"><?= e(t('site.all_posts')) ?></a>
     </nav>
 </main>
 <?php require __DIR__ . '/footer.php'; ?>

@@ -1,6 +1,6 @@
 # Structura CMS
 
-Structura ist ein schlankes Content-Management-System in klassischem PHP. Es besteht aus einem öffentlichen Frontend, einem geschützten Administrationsbereich unter `/administrator` und einer gemeinsamen MySQL- bzw. MariaDB-Datenbank. Die erste Version konzentriert sich auf einen stabilen Kern: Administrator-Login, Beitragsverwaltung und die Anzeige veröffentlichter Beiträge.
+Structura ist ein schlankes Content-Management-System in klassischem PHP. Es besteht aus einem öffentlichen Frontend, einem geschützten Administrationsbereich unter `/administrator` und einer gemeinsamen MySQL- bzw. MariaDB-Datenbank. Die erste Version konzentriert sich auf einen stabilen Kern: Administrator-Login, Beitragsverwaltung, die Anzeige veröffentlichter Beiträge und eine mehrsprachige Oberfläche auf Deutsch, Englisch, Französisch, Spanisch und Chinesisch.
 
 Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager verwendet.
 
@@ -13,6 +13,7 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 - Entwürfe sind öffentlich nicht erreichbar, auch nicht über die direkte URL. Nicht gefundene und unveröffentlichte Beiträge erhalten dieselbe 404-Seite.
 - Beitragstexte werden als reiner Text behandelt und vollständig maskiert ausgegeben (`htmlspecialchars`). Absätze werden durch Leerzeilen gebildet, einzeilige Umbrüche bleiben erhalten.
 - Eigenes Template-System unter `templates/`. Aktiv ist das Template `default`; weitere Vorlagen lassen sich später über `templates/<name>/` und die Einstellung `app.template` ergänzen.
+- Sprachumschaltung oben rechts im Kopfbereich für Deutsch, Englisch, Französisch, Spanisch und Chinesisch. Beitragsinhalte bleiben in der Sprache, in der sie geschrieben wurden.
 
 **Administration (`/administrator`)**
 
@@ -22,12 +23,14 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 - Beitrag erstellen und bearbeiten: Titel (Pflichtfeld), Inhalt (Textarea), Slug (wird automatisch aus dem Titel erzeugt und auf Eindeutigkeit geprüft), Status (Entwurf oder veröffentlicht). Erstellt- und Geändert-Datum werden automatisch gesetzt.
 - Beitrag löschen mit vorgeschalteter Bestätigungsseite (Sicherheitsabfrage). Gelöscht wird erst nach Bestätigung per POST.
 - Benutzer: Übersicht des Administratorkontos und Passwortänderung mit Abfrage des aktuellen Passworts.
-- Einstellungen: Website-Titel und Kurzbeschreibung bearbeiten, Systeminformationen anzeigen.
+- Einstellungen: Website-Titel, Kurzbeschreibung und Standardsprache der Website bearbeiten, Systeminformationen anzeigen.
+- Sprachumschaltung oben rechts in der oberen Leiste. Die gewählte Sprache gilt für die Oberfläche in diesem Browser und wird in einem Cookie gespeichert.
 - Eigenständiges, ruhiges Design mit dunkelmariner Seitenleiste, blauer Aktionsfarbe, hellem Blau für aktive Navigation, Grün für veröffentlichte Beiträge und Erfolge, Orange für Entwürfe und Hinweise, Violett für Systembereiche und Türkis für Informationsbereiche. Die Farben haben feste Funktionen und werden über CSS-Variablen gesteuert.
 
 **Installation (`/install.php`)**
 
 - Vier Schritte: Systemprüfung, Datenbankverbindung mit Verbindungstest, Administrator und Website, Zusammenfassung und Abschluss.
+- Sprachwahl oben rechts auf jeder Seite des Assistenten. Die gewählte Sprache wird als Website-Sprache gespeichert und gilt danach als Standard.
 - Legt die Tabellen `users`, `posts` und `settings` an, speichert den Administrator mit `password_hash()` und schreibt die Konfiguration nach `includes/config.php`.
 - Nach der Installation ist der Assistent gesperrt, solange `includes/config.php` existiert.
 
@@ -75,12 +78,21 @@ return [
 
 `base_path` wird vom Installer automatisch erkannt (leer im Wurzelverzeichnis, z. B. `/structura` in einem Unterordner). Zeitzone und Template können in dieser Datei geändert werden.
 
+## Sprachen
+
+Die Oberfläche von Structura ist in fünf Sprachen verfügbar: Deutsch (`de`), Englisch (`en`), Französisch (`fr`), Spanisch (`es`) und Chinesisch (`zh`, vereinfacht).
+
+- **Umschalten:** Oben rechts auf jeder Seite – im Frontend, in der Anmeldung, in der Administration und im Installationsassistenten. Die Wahl wird für diesen Browser in einem Cookie gespeichert und gilt für alle Seiten.
+- **Standardsprache der Website:** Während der Installation wird die gewählte Sprache als Website-Sprache gespeichert. Später lässt sie sich in der Administration unter „Einstellungen“ ändern. Sie gilt für alle Besucher, die noch keine eigene Sprachwahl getroffen haben.
+- **Inhalte:** Beiträge und eigene Texte werden nicht automatisch übersetzt. Übersetzt werden die Oberfläche, Meldungen, Datumsformate und die Standardtexte des Templates.
+- **Sprachpakete:** Die Übersetzungen liegen als Kern-Dateien unter `includes/lang/<code>.php`. Jede Datei enthält die Metadaten (Anzeigename, Datumsformat, Monatsnamen) und alle Texte. Die Sprachwahl selbst steht in der Datenbank (`settings.site_language`) und im Browser-Cookie und bleibt bei einem Update erhalten.
+
 ## Updates und Nutzerdateien
 
 Structura trennt Kern und Nutzerdaten wie Joomla. Kern-Dateien dürfen bei einem Update überschrieben werden. Nutzerdateien bleiben dabei erhalten:
 
-- **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php`, `templates/default/` und `public/assets/`. Sie werden bei einem Update ersetzt.
-- **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` und alle Inhalte in der Datenbank. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
+- **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php` (einschließlich `includes/i18n.php` und `includes/lang/`), `templates/default/` und `public/assets/`. Sie werden bei einem Update ersetzt.
+- **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` sowie alle Inhalte und Einstellungen in der Datenbank (Website-Titel, Kurzbeschreibung, Website-Sprache) und die persönliche Sprachwahl im Browser-Cookie. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
 - Das Standard-Template `templates/default/` ist Kern. Für eigene Anpassungen das Verzeichnis nach `templates/<eigenname>/` kopieren und in `includes/config.php` unter `app.template` umstellen.
 
 Die vollständigen Regeln und die Update-Schritte stehen in [UPGRADE.md](UPGRADE.md).
@@ -93,7 +105,7 @@ Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PRE
 
 **posts**: `id`, `title`, `slug` (eindeutig), `content`, `published`, `published_at`, `created_at`, `updated_at`. `published_at` speichert das Veröffentlichungsdatum für die Anzeige im Frontend; es wird beim Veröffentlichen gesetzt und beim Zurückziehen auf Entwurf geleert. Indizes liegen auf `published`, `published_at` und `updated_at`.
 
-**settings**: `setting_key` (Primärschlüssel), `setting_value`
+**settings**: `setting_key` (Primärschlüssel), `setting_value`. Gespeichert sind `site_title`, `site_tagline` und `site_language` (Sprachcode der Website, z. B. `de`).
 
 Die Tabellen sind so angelegt, dass spätere Erweiterungen (Kategorien mit Fremdschlüsseln auf `posts`, Rollen, weitere Inhaltstypen) möglich sind.
 
@@ -127,6 +139,8 @@ structura/
 │   ├── database.php         PDO-Verbindung
 │   ├── auth.php             Session und Anmeldung
 │   ├── functions.php        Helfer (URLs, Escaping, CSRF, Slugs, Datum)
+│   ├── i18n.php             Sprachen, Sprachumschaltung, Übersetzungsfunktionen
+│   ├── lang/                Sprachpakete de.php, en.php, fr.php, es.php, zh.php
 │   ├── posts.php            Beitragsdaten und Validierung
 │   ├── settings.php         Einstellungen
 │   ├── schema.php           Tabellendefinitionen für den Installer

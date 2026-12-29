@@ -8,7 +8,7 @@ Kern sind alle versionierten Projektdateien:
 
 - `index.php`, `install.php`
 - `administrator/` (komplett)
-- `includes/` (ohne `config.php`)
+- `includes/` (ohne `config.php`), darunter `i18n.php` und `lang/` mit den fünf Sprachpaketen
 - `templates/default/` und `templates/.htaccess`
 - `public/assets/`
 - `README.md`, `UPGRADE.md`
@@ -21,7 +21,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 |---|---|---|
 | Konfiguration | `includes/config.php` | Wird vom Installer erzeugt. Enthält Datenbankzugang, `base_path`, aktives Template und Zeitzone. Steht in `.gitignore` und ist nie in einem Release-Paket. |
 | Eigenes Template | `templates/<eigener-name>/` | Eigenes Design, zum Beispiel `templates/site/`. In `includes/config.php` unter `app.template` eintragen. Der Name `default` ist dem Kern vorbehalten. |
-| Inhalte und Einstellungen | Datenbank | Beiträge, Administratorkonto, Website-Titel und Kurzbeschreibung. |
+| Inhalte und Einstellungen | Datenbank | Beiträge, Administratorkonto, Website-Titel, Kurzbeschreibung und Website-Sprache (`settings.site_language`). |
+| Persönliche Sprachwahl | Browser-Cookie `structura_lang` | Wird über die Umschaltung oben rechts gesetzt und gilt für alle Seiten dieses Browsers. Die Sprachpakete selbst sind Kern-Dateien unter `includes/lang/`. |
 
 `templates/default/` ist Kern und wird bei einem Update ersetzt. Wer das Standarddesign anpassen will, kopiert es nach `templates/eigenname/` und stellt `app.template` auf `eigenname` um. Eigene Templates stehen in `.gitignore` und gelangen nicht versehentlich ins Kern-Repository oder in ein Release-Paket.
 

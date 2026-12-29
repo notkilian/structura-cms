@@ -11,23 +11,24 @@ verify_csrf();
 
 $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
-    flash('error', 'Ungültige Beitrags-ID.');
+    flash('error', t('flash.invalid_post_id'));
     redirect('administrator/posts/');
 }
 
 $post = post_find($id);
 if ($post === null) {
-    flash('error', 'Der Beitrag wurde nicht gefunden.');
+    flash('error', t('flash.post_not_found'));
     redirect('administrator/posts/');
 }
 
 $publish = (int) $post['published'] !== 1;
 post_set_published($id, $publish);
 
+$quotedTitle = quote_text((string) $post['title']);
 if ($publish) {
-    flash('success', 'Beitrag „' . $post['title'] . '“ wurde veröffentlicht.');
+    flash('success', t('flash.post_published', ['title' => $quotedTitle]));
 } else {
-    flash('success', 'Beitrag „' . $post['title'] . '“ wurde auf Entwurf gesetzt.');
+    flash('success', t('flash.post_unpublished', ['title' => $quotedTitle]));
 }
 
 $search = post_string('q');

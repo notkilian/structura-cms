@@ -19,11 +19,11 @@ require __DIR__ . '/header.php';
 <main id="main" class="site-main">
     <?php if ($posts === []): ?>
         <section class="empty-state" aria-labelledby="empty-title">
-            <h1 id="empty-title">Noch keine Beiträge veröffentlicht</h1>
-            <p>Sobald ein Beitrag veröffentlicht wird, erscheint er an dieser Stelle.</p>
+            <h1 id="empty-title"><?= e(t('site.empty_title')) ?></h1>
+            <p><?= e(t('site.empty_text')) ?></p>
         </section>
     <?php else: ?>
-        <section class="post-list" aria-label="Veröffentlichte Beiträge">
+        <section class="post-list" aria-label="<?= e(t('site.posts_aria')) ?>">
             <?php foreach ($posts as $post):
                 $publishedAt = (string) ($post['published_at'] ?? $post['created_at']);
                 $postExcerpt = excerpt((string) $post['content']);
@@ -36,7 +36,7 @@ require __DIR__ . '/header.php';
                     <?php if ($postExcerpt !== ''): ?>
                         <p class="post-excerpt"><?= e($postExcerpt) ?></p>
                     <?php endif; ?>
-                    <a class="read-more" href="<?= e(post_url($post)) ?>" aria-hidden="true" tabindex="-1">Weiterlesen</a>
+                    <a class="read-more" href="<?= e(post_url($post)) ?>" aria-hidden="true" tabindex="-1"><?= e(t('site.read_more')) ?></a>
                 </article>
             <?php endforeach; ?>
         </section>

@@ -9,7 +9,7 @@ if (!defined('STRUCTURA_ROOT')) {
 /** @var string $siteTitle */
 /** @var string $siteTagline */
 
-$pageTitle = 'Seite nicht gefunden – ' . $siteTitle;
+$pageTitle = t('site.not_found_title') . ' – ' . $siteTitle;
 $metaDescription = '';
 $bodyClass = 'page-404';
 require __DIR__ . '/header.php';
@@ -17,9 +17,9 @@ require __DIR__ . '/header.php';
 <main id="main" class="site-main">
     <section class="not-found">
         <p class="not-found-code">404</p>
-        <h1>Seite nicht gefunden</h1>
-        <p>Der gewünschte Beitrag existiert nicht oder ist nicht veröffentlicht.</p>
-        <p><a class="read-more" href="<?= e(url('/')) ?>">Zur Startseite</a></p>
+        <h1><?= e(t('site.not_found_title')) ?></h1>
+        <p><?= e(t('site.not_found_text')) ?></p>
+        <p><a class="read-more" href="<?= e(url('/')) ?>"><?= e(t('site.not_found_home')) ?></a></p>
     </section>
 </main>
 <?php require __DIR__ . '/footer.php'; ?>

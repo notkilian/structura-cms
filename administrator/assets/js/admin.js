@@ -13,6 +13,8 @@
     var toggle = document.getElementById('sidebar-toggle');
     var sidebar = document.getElementById('admin-sidebar');
     var overlay = document.getElementById('sidebar-overlay');
+    var labelOpen = toggle ? (toggle.getAttribute('data-label-open') || 'Navigation öffnen') : '';
+    var labelClose = toggle ? (toggle.getAttribute('data-label-close') || 'Navigation schließen') : '';
 
     function setSidebar(open) {
         if (!toggle || !overlay) {
@@ -20,7 +22,7 @@
         }
         body.classList.toggle('sidebar-open', open);
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        toggle.setAttribute('aria-label', open ? 'Navigation schließen' : 'Navigation öffnen');
+        toggle.setAttribute('aria-label', open ? labelClose : labelOpen);
         overlay.hidden = !open;
     }
 

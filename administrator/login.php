@@ -11,7 +11,7 @@ if (current_admin() !== null) {
 
 $errors = [];
 $username = '';
-$notice = isset($_GET['logged_out']) ? 'Sie wurden erfolgreich abgemeldet.' : '';
+$notice = isset($_GET['logged_out']) ? t('flash.logged_out') : '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     verify_csrf();
@@ -20,24 +20,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $password = post_string('password');
 
     if ($username === '' || $password === '') {
-        $errors[] = 'Bitte geben Sie Benutzername und Passwort ein.';
+        $errors[] = t('login.error_required');
     } elseif (login_admin($username, $password)) {
-        flash('success', 'Willkommen zurück, ' . $username . '.');
+        flash('success', t('flash.welcome', ['username' => $username]));
         redirect('administrator/');
     } else {
         // Kurze Verzögerung bremst automatisierte Anmeldeversuche.
         usleep(300000);
-        $errors[] = 'Benutzername oder Passwort ist falsch.';
+        $errors[] = t('login.error_invalid');
     }
 }
 
 $siteTitle = setting('site_title', 'Structura');
 ?><!doctype html>
-<html lang="de">
+<html lang="<?= e(language_html_code()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Anmeldung – Structura</title>
+    <title><?= e(t('login.title')) ?> – Structura</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="<?= e(url('public/assets/images/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(url('administrator/assets/css/admin.css')) ?>">
@@ -49,20 +49,23 @@ $siteTitle = setting('site_title', 'Structura');
             <?= brand_mark(34) ?>
             <div class="login-brand-text">
                 <span class="login-brand-name">Structura</span>
-                <span class="login-brand-sub">Content-Management-System</span>
+                <span class="login-brand-sub"><?= e(t('login.brand_sub')) ?></span>
             </div>
         </div>
         <div class="login-brand-mid">
-            <p class="login-brand-claim">Inhalte verwalten.<br>Klar strukturiert.</p>
-            <p class="login-brand-detail">Website: <?= e($siteTitle) ?></p>
+            <p class="login-brand-claim"><?= e(t('login.claim_1')) ?><br><?= e(t('login.claim_2')) ?></p>
+            <p class="login-brand-detail"><?= e(t('login.website', ['site' => $siteTitle])) ?></p>
         </div>
-        <p class="login-brand-foot">Version <?= e(STRUCTURA_VERSION) ?></p>
+        <p class="login-brand-foot"><?= e(t('common.version', ['version' => STRUCTURA_VERSION])) ?></p>
     </section>
 
     <section class="login-panel">
         <div class="login-card">
-            <h1 class="login-title">Anmeldung</h1>
-            <p class="login-lead">Melden Sie sich mit Ihrem Administratorkonto an.</p>
+            <div class="login-card-top">
+                <?= language_switcher('lang-switch--login') ?>
+            </div>
+            <h1 class="login-title"><?= e(t('login.title')) ?></h1>
+            <p class="login-lead"><?= e(t('login.lead')) ?></p>
 
             <?php if ($notice !== ''): ?>
                 <div class="alert alert-info" role="status">
@@ -85,20 +88,20 @@ $siteTitle = setting('site_title', 'Structura');
             <form class="login-form" method="post" action="<?= e(url('administrator/login.php')) ?>">
                 <?= csrf_field() ?>
                 <div class="form-group">
-                    <label for="login-username">Benutzername</label>
+                    <label for="login-username"><?= e(t('login.username')) ?></label>
                     <input class="form-control" type="text" id="login-username" name="username" value="<?= e($username) ?>"
                            maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
                 </div>
                 <div class="form-group">
-                    <label for="login-password">Passwort</label>
+                    <label for="login-password"><?= e(t('login.password')) ?></label>
                     <input class="form-control" type="password" id="login-password" name="password"
                            autocomplete="current-password" required>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block">Anmelden</button>
+                <button type="submit" class="btn btn-primary btn-block"><?= e(t('login.submit')) ?></button>
             </form>
 
             <p class="login-back">
-                <a href="<?= e(url('/')) ?>"><?= svg_icon('arrow-left', 14) ?>Zur öffentlichen Website</a>
+                <a href="<?= e(url('/')) ?>"><?= svg_icon('arrow-left', 14) ?><?= e(t('login.back')) ?></a>
             </p>
         </div>
     </section>

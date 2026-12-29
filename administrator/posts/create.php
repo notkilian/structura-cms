@@ -22,18 +22,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($result['errors'] === []) {
         try {
             $newId = post_create($result['data']);
-            $title = $result['data']['title'];
+            $quotedTitle = quote_text($result['data']['title']);
             if ((int) $result['data']['published'] === 1) {
-                flash('success', 'Beitrag „' . $title . '“ wurde erstellt und veröffentlicht.');
+                flash('success', t('flash.post_created_published', ['title' => $quotedTitle]));
             } else {
-                flash('success', 'Beitrag „' . $title . '“ wurde als Entwurf erstellt.');
+                flash('success', t('flash.post_created_draft', ['title' => $quotedTitle]));
             }
             redirect('administrator/posts/edit.php?id=' . $newId);
         } catch (PDOException $exception) {
             if (!is_unique_violation($exception)) {
                 throw $exception;
             }
-            $message = 'Der Slug „' . $result['data']['slug'] . '“ wird bereits von einem anderen Beitrag verwendet. Bitte einen anderen Slug wählen.';
+            $message = t('validation.slug_taken_choose', ['slug' => $result['data']['slug']]);
             $result['errors'][] = $message;
             $result['fieldErrors']['slug'] = $message;
         }
@@ -47,18 +47,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $post = null;
 $formAction = url('administrator/posts/create.php');
 
-$pageTitle = 'Neuer Beitrag';
-$topbarTitle = 'Beiträge / Neuer Beitrag';
+$pageTitle = t('posts.new_title');
+$topbarTitle = t('posts.topbar_new');
 $activeNav = 'posts';
 require STRUCTURA_INCLUDES . '/admin_header.php';
 ?>
 <div class="page-head">
     <div class="page-head-text">
-        <h1>Neuer Beitrag</h1>
-        <p class="page-lead">Titel, Inhalt und Veröffentlichungsstatus festlegen.</p>
+        <h1><?= e(t('posts.new_title')) ?></h1>
+        <p class="page-lead"><?= e(t('posts.new_lead')) ?></p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-secondary" href="<?= e(url('administrator/posts/')) ?>">Zur Übersicht</a>
+        <a class="btn btn-secondary" href="<?= e(url('administrator/posts/')) ?>"><?= e(t('posts.back_overview')) ?></a>
     </div>
 </div>
 <?php require STRUCTURA_INCLUDES . '/post_form.php'; ?>
