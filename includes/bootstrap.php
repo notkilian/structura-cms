@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('STRUCTURA_ROOT', dirname(__DIR__));
 define('STRUCTURA_INCLUDES', __DIR__);
-define('STRUCTURA_VERSION', '1.0.1');
+define('STRUCTURA_VERSION', '1.0.2');
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');

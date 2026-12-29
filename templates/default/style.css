@@ -127,6 +127,7 @@ a:hover {
 }
 
 .site-brand {
+    flex: 1 1 0;
     min-width: 0;
 }
 
@@ -139,6 +140,7 @@ a:hover {
     letter-spacing: -0.018em;
     color: var(--navy);
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
 .site-title a {
@@ -149,6 +151,34 @@ a:hover {
 .site-title a:hover {
     color: var(--blue-dark);
     text-decoration: none;
+}
+
+/* Logo statt des Text-Titels im Kopfbereich */
+.site-logo-link {
+    display: inline-flex;
+    max-width: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-logo-link:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-title--logo {
+    display: inline-flex;
+    max-width: 100%;
+    text-decoration: none;
+}
+
+.site-logo {
+    display: block;
+    width: auto;
+    height: clamp(40px, 7vw, 54px);
+    max-width: min(240px, 100%);
+    object-fit: contain;
+    object-position: left center;
 }
 
 .site-tagline {
@@ -200,6 +230,38 @@ a:hover {
 .site-nav-link.is-active {
     color: var(--navy);
     border-bottom-color: var(--blue);
+}
+
+/* Menü-Schalter für kleine Bildschirme (wird per JavaScript eingeblendet) */
+.site-nav-toggle {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--navy);
+    cursor: pointer;
+}
+
+.site-nav-toggle:hover {
+    border-color: var(--blue);
+    color: var(--blue-dark);
+}
+
+.site-nav-toggle .icon {
+    display: block;
+}
+
+.site-header.is-nav-open .site-nav-toggle {
+    border-color: var(--blue);
+    background: var(--paper);
+    color: var(--blue-dark);
 }
 
 /* Inhalt */
@@ -496,6 +558,57 @@ a:hover {
     .site-nav-list {
         justify-content: flex-start;
         gap: 4px 16px;
+    }
+
+    .site-logo {
+        height: 40px;
+        max-width: min(180px, 100%);
+    }
+
+    /* Hamburgermenü: aktiv nur mit JavaScript, ohne bleibt die Navigation sichtbar.
+       Der Breakpoint 640px muss zu data-nav-breakpoint in header.php und nav.js passen. */
+    .site-header.is-nav-ready .site-nav-toggle:not([hidden]) {
+        display: inline-flex;
+    }
+
+    .site-header.is-nav-ready .site-nav {
+        display: none;
+        width: 100%;
+        padding-top: 0;
+    }
+
+    .site-header.is-nav-ready.is-nav-open .site-nav {
+        display: block;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+    }
+
+    .site-header.is-nav-ready .site-nav-list {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    .site-header.is-nav-ready .site-nav-list li + li {
+        border-top: 1px solid var(--line);
+    }
+
+    .site-header.is-nav-ready .site-nav-link {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 4px;
+        border-bottom: 0;
+    }
+
+    .site-header.is-nav-ready .site-nav-link:hover {
+        background: var(--paper);
+    }
+
+    .site-header.is-nav-ready .site-nav-link.is-active {
+        padding-left: 12px;
+        background: var(--paper);
+        box-shadow: inset 3px 0 0 var(--blue);
     }
 
     .site-main {

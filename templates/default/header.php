@@ -11,6 +11,7 @@ $metaDescription = $metaDescription ?? '';
 $bodyClass = $bodyClass ?? '';
 $headerCategories = is_array($headerCategories ?? null) ? $headerCategories : [];
 $activeCategorySlug = is_string($activeCategorySlug ?? null) ? $activeCategorySlug : '';
+$siteLogoUrl = is_string($siteLogoUrl ?? null) ? $siteLogoUrl : (function_exists('site_logo_url') ? site_logo_url() : '');
 ?><!doctype html>
 <html lang="<?= e(language_html_code()) ?>">
 <head>
@@ -22,13 +23,28 @@ $activeCategorySlug = is_string($activeCategorySlug ?? null) ? $activeCategorySl
     <?php endif; ?>
     <link rel="icon" href="<?= e(url('public/assets/images/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(template_asset('style.css')) ?>">
+    <?php if ($headerCategories !== []): ?>
+        <script src="<?= e(template_asset('nav.js')) ?>" defer></script>
+    <?php endif; ?>
 </head>
 <body class="<?= e($bodyClass) ?>">
 <a class="skip-link" href="#main"><?= e(t('common.skip_to_content')) ?></a>
-<header class="site-header">
+<header class="site-header" data-nav-breakpoint="640">
     <div class="site-header-inner">
         <div class="site-brand">
-            <?php if (!empty($siteTitleIsHeading)): ?>
+            <?php if ($siteLogoUrl !== ''): ?>
+                <?php if (!empty($siteTitleIsHeading)): ?>
+                    <h1 class="site-title site-title--logo">
+                        <a class="site-logo-link" href="<?= e(url('/')) ?>">
+                            <img class="site-logo" src="<?= e($siteLogoUrl) ?>" alt="<?= e($siteTitle) ?>">
+                        </a>
+                    </h1>
+                <?php else: ?>
+                    <a class="site-title site-title--logo" href="<?= e(url('/')) ?>">
+                        <img class="site-logo" src="<?= e($siteLogoUrl) ?>" alt="<?= e($siteTitle) ?>">
+                    </a>
+                <?php endif; ?>
+            <?php elseif (!empty($siteTitleIsHeading)): ?>
                 <h1 class="site-title"><a href="<?= e(url('/')) ?>"><?= e($siteTitle) ?></a></h1>
             <?php else: ?>
                 <a class="site-title" href="<?= e(url('/')) ?>"><?= e($siteTitle) ?></a>
@@ -38,7 +54,10 @@ $activeCategorySlug = is_string($activeCategorySlug ?? null) ? $activeCategorySl
             <?php endif; ?>
         </div>
         <?php if ($headerCategories !== []): ?>
-            <nav class="site-nav" aria-label="<?= e(t('nav.categories')) ?>">
+            <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="<?= e(t('nav.menu')) ?>" hidden>
+                <?= svg_icon('menu', 22) ?>
+            </button>
+            <nav class="site-nav" id="site-nav" aria-label="<?= e(t('nav.categories')) ?>">
                 <ul class="site-nav-list">
                     <?php foreach ($headerCategories as $navCategory):
                         $isActiveCategory = $activeCategorySlug !== '' && $activeCategorySlug === (string) $navCategory['slug'];

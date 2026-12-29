@@ -55,6 +55,7 @@ return [
         'nav.dashboard' => 'Dashboard',
         'nav.posts' => 'Beiträge',
         'nav.categories' => 'Kategorien',
+        'nav.menu' => 'Menü',
         'nav.management' => 'Verwaltung',
         'nav.users' => 'Benutzer',
         'nav.settings' => 'Einstellungen',
@@ -338,6 +339,12 @@ return [
         'settings.site_title_hint' => 'Erscheint im Browser-Titel und im Kopfbereich der öffentlichen Website.',
         'settings.tagline_label' => 'Kurzbeschreibung',
         'settings.tagline_hint' => 'Optional. Erscheint unter dem Website-Titel und als Beschreibung für Suchmaschinen.',
+        'settings.logo_label' => 'Logo',
+        'settings.logo_hint' => 'Optional. Wählen Sie ein Bild aus dem Ordner public/ (z. B. public/logo.svg). Das Logo erscheint im Header der Website.',
+        'settings.logo_none' => 'Kein Logo',
+        'settings.logo_preview' => 'Logo-Vorschau',
+        'settings.logo_empty' => 'Im Ordner public/ wurden keine Bilddateien gefunden. Erlaubt sind SVG, PNG, JPG, WebP, GIF und AVIF.',
+        'settings.logo_template_hint' => 'Hinweis: Das aktive Template {template} muss die Logo-Ausgabe aus dem Standard-Template übernehmen, damit das Logo im Header erscheint.',
         'settings.language_label' => 'Website-Sprache',
         'settings.language_hint' => 'Standardsprache der Website für das Frontend und den Installer. Die Sprache der Administration wählen Sie oben rechts in der oberen Leiste.',
         'settings.submit' => 'Einstellungen speichern',
@@ -351,6 +358,7 @@ return [
         'settings.error_title_required' => 'Bitte geben Sie einen Website-Titel ein.',
         'settings.error_title_long' => 'Der Website-Titel darf höchstens 120 Zeichen lang sein.',
         'settings.error_tagline_long' => 'Die Kurzbeschreibung darf höchstens 250 Zeichen lang sein.',
+        'settings.error_logo_invalid' => 'Bitte wählen Sie eine gültige Bilddatei aus dem Ordner public/.',
         'settings.error_language_invalid' => 'Bitte wählen Sie eine verfügbare Sprache.',
 
         // Öffentliches Frontend

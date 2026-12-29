@@ -132,4 +132,27 @@
             });
         }
     });
+
+    // Logo-Vorschau in den Einstellungen aktualisieren
+    var logoSelects = document.querySelectorAll('[data-logo-select]');
+    Array.prototype.forEach.call(logoSelects, function (select) {
+        var scope = select.form || document;
+        var preview = scope.querySelector('[data-logo-preview]');
+        var image = scope.querySelector('[data-logo-preview-image]');
+        if (!preview || !image) {
+            return;
+        }
+
+        select.addEventListener('change', function () {
+            var option = select.options[select.selectedIndex];
+            var url = option ? (option.getAttribute('data-logo-url') || '') : '';
+            if (url) {
+                image.src = url;
+                preview.hidden = false;
+            } else {
+                image.removeAttribute('src');
+                preview.hidden = true;
+            }
+        });
+    });
 })();
