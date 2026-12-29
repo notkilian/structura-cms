@@ -76,7 +76,7 @@ Nur Kern-Dateien werden übernommen:
 - `templates/default/` und `templates/.htaccess`
 - `public/` (komplett)
 
-Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/users.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
+Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/users.php`, `includes/categories.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
 
 Nicht erlaubt und führen zur Ablehnung des ganzen Pakets:
 
@@ -109,7 +109,7 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 |---|---|---|
 | Konfiguration | `includes/config.php` | Wird vom Installer erzeugt. Enthält Datenbankzugang, `base_path`, aktives Template und Zeitzone. Steht in `.gitignore` und ist nie in einem Release-Paket. |
 | Eigenes Template | `templates/<eigener-name>/` | Eigenes Design, zum Beispiel `templates/site/`. In `includes/config.php` unter `app.template` eintragen. Der Name `default` ist dem Kern vorbehalten. |
-| Inhalte und Einstellungen | Datenbank | Beiträge, Benutzerkonten und Rollen, Website-Titel, Kurzbeschreibung und Website-Sprache (`settings.site_language`). |
+| Inhalte und Einstellungen | Datenbank | Beiträge, Kategorien, Benutzerkonten und Rollen, Website-Titel, Kurzbeschreibung und Website-Sprache (`settings.site_language`). |
 | Persönliche Sprachwahl | Browser-Cookie `structura_lang` | Gilt nur im Administrationsbereich. Die Umschaltung oben rechts erscheint nur nach der Anmeldung; die Sprachpakete selbst sind Kern-Dateien unter `includes/lang/`. |
 
 `templates/default/` ist Kern und wird bei einem Update ersetzt. Wer das Standarddesign anpassen will, kopiert es nach `templates/eigenname/` und stellt `app.template` auf `eigenname` um. Eigene Templates stehen in `.gitignore` und gelangen nicht versehentlich ins Kern-Repository oder in ein Release-Paket.
@@ -125,6 +125,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 - Die Tabelle `migrations` wird vom Installer angelegt und vor dem Ausführen von Migrationen zusätzlich per `CREATE TABLE IF NOT EXISTS` sichergestellt.
 - Upgrade-Pakete und Updates können nur von Administratoren hochgeladen und installiert werden. Redakteure erhalten auf der Updates-Seite die HTTP-Antwort 403.
 - Bestehende Installationen erhalten die Spalte `users.role` beim ersten Seitenaufruf automatisch (Standard `admin`) und zusätzlich über die idempotente Migration `20261229_0001_add_user_roles.sql`; das erneute Installieren der Kern-Dateien der Version 1.0.0 bleibt damit gefahrlos möglich.
+- Ab Version 1.0.1 kommen die Tabelle `categories` und die Spalte `posts.category_id` (nullable, Fremdschlüssel auf `categories.id` mit `ON DELETE SET NULL`) hinzu. Das Upgrade-Paket 1.0.1 führt dafür die idempotente Migration `20261229_0002_add_categories.sql` aus; zusätzlich legt die Anwendung fehlende Schema-Teile beim ersten Bedarf an. Ein Upgrade von 1.0.0 auf 1.0.1 überspringt bereits ausgeführte Migrationen (z. B. `20261229_0001_add_user_roles.sql`) und führt nur die neue Kategorien-Migration aus.
+- Eigene Templates unter `templates/<eigenname>/` werden bei Updates nicht überschrieben. Ab 1.0.1 die Kategorienavigation aus `templates/default/header.php` in die eigene `header.php` übernehmen, damit die Kategorien im Website-Header erscheinen. Fehlen in einem älteren eigenen Template `category.php` oder `post_list.php`, verwendet Structura automatisch die Standarddateien und bindet weiterhin die eigene `header.php` und `footer.php` ein. Für die kategoriespezifische 404-Meldung in eigenen Templates `$notFoundText` wie in `templates/default/404.php` ausgeben.
 
 ## Manuelles Update
 

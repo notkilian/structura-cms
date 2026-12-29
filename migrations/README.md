@@ -6,7 +6,7 @@ alphabetischen Reihenfolge ihres Dateinamens ausgeführt und in der Tabelle
 `migrations` protokolliert.
 
 - Dateiname: `JJJJMMTT_NNNN_kurze-beschreibung.sql` (Endung klein), zum
-  Beispiel `20270115_0001_add_categories.sql`. In diesem Ordner sind nur
+  Beispiel `20270115_0001_add_media.sql`. In diesem Ordner sind nur
   `README.md` und solche `.sql`-Dateien erlaubt; andere Dateien führen zur
   Ablehnung des Pakets.
 - Inhalt: ein oder mehrere SQL-Anweisungen, getrennt durch Semikolon.

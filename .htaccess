@@ -16,6 +16,9 @@ DirectoryIndex index.php
     # Öffentliche Beitrags-URL: /beitrag/<slug>
     RewriteRule ^beitrag/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ index.php?route=post&slug=$1 [L,QSA]
 
+    # Öffentliche Kategorie-URL: /kategorie/<slug>
+    RewriteRule ^kategorie/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ index.php?route=category&slug=$1 [L,QSA]
+
     # Alle übrigen Adressen an das Frontend geben (liefert eine saubere 404-Seite)
     RewriteRule ^ index.php?route=404 [L,QSA]
 </IfModule>

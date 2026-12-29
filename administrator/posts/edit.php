@@ -15,11 +15,13 @@ if ($post === null) {
     redirect('administrator/posts/');
 }
 
+$categories = categories_all();
 $input = [
     'title' => (string) $post['title'],
     'slug' => (string) $post['slug'],
     'content' => (string) $post['content'],
     'published' => (int) $post['published'] === 1 ? '1' : '0',
+    'category_id' => $post['category_id'] !== null ? (string) (int) $post['category_id'] : '',
 ];
 $errors = [];
 $fieldErrors = [];
@@ -32,6 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'slug' => post_string('slug'),
         'content' => post_string('content'),
         'published' => post_string('published', '0'),
+        'category_id' => post_string('category_id'),
     ];
 
     $result = post_validate_input($input, $id);

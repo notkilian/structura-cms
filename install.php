@@ -761,7 +761,7 @@ switch ($step) {
         </dl>
         <div class="alert alert-info">
             <span class="alert-icon"><?= svg_icon('info', 18) ?></span>
-            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'posts' => 'posts', 'settings' => 'settings', 'migrations' => 'migrations', 'config' => 'includes/config.php']) ?></p>
+            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'categories' => 'categories', 'posts' => 'posts', 'settings' => 'settings', 'migrations' => 'migrations', 'config' => 'includes/config.php']) ?></p>
         </div>
         <form class="setup-actions" method="post" action="<?= e(install_link('install.php')) ?>">
             <?= csrf_field() ?>

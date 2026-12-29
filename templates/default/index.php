@@ -14,7 +14,7 @@ $pageTitle = $siteTitle;
 $metaDescription = $siteTagline;
 $bodyClass = 'page-home';
 $siteTitleIsHeading = $posts !== [];
-require __DIR__ . '/header.php';
+require template_path('header');
 ?>
 <main id="main" class="site-main">
     <?php if ($posts === []): ?>
@@ -23,23 +23,7 @@ require __DIR__ . '/header.php';
             <p><?= e(t('site.empty_text')) ?></p>
         </section>
     <?php else: ?>
-        <section class="post-list" aria-label="<?= e(t('site.posts_aria')) ?>">
-            <?php foreach ($posts as $post):
-                $publishedAt = (string) ($post['published_at'] ?? $post['created_at']);
-                $postExcerpt = excerpt((string) $post['content']);
-                ?>
-                <article class="post-card">
-                    <time class="post-date" datetime="<?= e(substr($publishedAt, 0, 10)) ?>"><?= e(format_date_long($publishedAt)) ?></time>
-                    <h2 class="post-card-title">
-                        <a href="<?= e(post_url($post)) ?>"><?= e($post['title']) ?></a>
-                    </h2>
-                    <?php if ($postExcerpt !== ''): ?>
-                        <p class="post-excerpt"><?= e($postExcerpt) ?></p>
-                    <?php endif; ?>
-                    <a class="read-more" href="<?= e(post_url($post)) ?>" aria-hidden="true" tabindex="-1"><?= e(t('site.read_more')) ?></a>
-                </article>
-            <?php endforeach; ?>
-        </section>
+        <?php $showCategory = true; require template_path('post_list'); ?>
     <?php endif; ?>
 </main>
-<?php require __DIR__ . '/footer.php'; ?>
+<?php require template_path('footer'); ?>

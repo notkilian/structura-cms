@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/_init.php';
 
-$input = ['title' => '', 'slug' => '', 'content' => '', 'published' => '0'];
+$categories = categories_all();
+$input = ['title' => '', 'slug' => '', 'content' => '', 'published' => '0', 'category_id' => ''];
 $errors = [];
 $fieldErrors = [];
 
@@ -15,6 +16,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'slug' => post_string('slug'),
         'content' => post_string('content'),
         'published' => post_string('published', '0'),
+        'category_id' => post_string('category_id'),
     ];
 
     $result = post_validate_input($input, null);

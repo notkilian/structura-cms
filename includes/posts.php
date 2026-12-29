@@ -47,18 +47,37 @@ function posts_recent(int $limit = 5): array
 }
 
 /**
- * Alle veröffentlichten Beiträge für das öffentliche Frontend.
+ * Veröffentlichte Beiträge für das öffentliche Frontend, optional auf eine
+ * Kategorie eingeschränkt.
  *
  * @return list<array<string, mixed>>
  */
-function posts_published(): array
+function posts_published(?int $categoryId = null): array
 {
-    return db()->query(
-        'SELECT id, title, slug, content, published_at, created_at
-         FROM posts
-         WHERE published = 1
-         ORDER BY published_at DESC, id DESC'
-    )->fetchAll();
+    $withCategory = categories_ensure_schema();
+    if ($categoryId !== null && !$withCategory) {
+        return [];
+    }
+
+    $fields = 'id, title, slug, content, published_at, created_at' . ($withCategory ? ', category_id' : '');
+    $sql = 'SELECT ' . $fields . ' FROM posts WHERE published = 1';
+    $params = [];
+    if ($categoryId !== null) {
+        $sql .= ' AND category_id = ?';
+        $params[] = $categoryId;
+    }
+    $sql .= ' ORDER BY published_at DESC, id DESC';
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    $posts = $stmt->fetchAll();
+    foreach ($posts as &$post) {
+        $post['id'] = (int) $post['id'];
+        $post['category_id'] = isset($post['category_id']) ? (int) $post['category_id'] : null;
+    }
+    unset($post);
+
+    return $posts;
 }
 
 /**
@@ -66,9 +85,15 @@ function posts_published(): array
  *
  * @return list<array<string, mixed>>
  */
-function posts_for_admin(string $search = '', string $status = ''): array
+function posts_for_admin(string $search = '', string $status = '', ?int $categoryId = null): array
 {
-    $sql = 'SELECT id, title, slug, published, created_at, updated_at FROM posts';
+    $withCategory = categories_ensure_schema();
+    if ($categoryId !== null && !$withCategory) {
+        return [];
+    }
+
+    $fields = 'id, title, slug, published, created_at, updated_at' . ($withCategory ? ', category_id' : '');
+    $sql = 'SELECT ' . $fields . ' FROM posts';
     $where = [];
     $params = [];
 
@@ -85,6 +110,11 @@ function posts_for_admin(string $search = '', string $status = ''): array
         $where[] = 'published = 0';
     }
 
+    if ($categoryId !== null) {
+        $where[] = 'category_id = ?';
+        $params[] = $categoryId;
+    }
+
     if ($where !== []) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
@@ -97,6 +127,7 @@ function posts_for_admin(string $search = '', string $status = ''): array
     foreach ($posts as &$post) {
         $post['id'] = (int) $post['id'];
         $post['published'] = (int) $post['published'];
+        $post['category_id'] = isset($post['category_id']) ? (int) $post['category_id'] : null;
     }
     unset($post);
 
@@ -110,10 +141,11 @@ function posts_for_admin(string $search = '', string $status = ''): array
  */
 function post_find(int $id): ?array
 {
+    $withCategory = categories_ensure_schema();
+    $fields = 'id, title, slug, content, published, published_at, created_at, updated_at'
+        . ($withCategory ? ', category_id' : '');
     $stmt = db()->prepare(
-        'SELECT id, title, slug, content, published, published_at, created_at, updated_at
-         FROM posts
-         WHERE id = ? LIMIT 1'
+        'SELECT ' . $fields . ' FROM posts WHERE id = ? LIMIT 1'
     );
     $stmt->execute([$id]);
     $post = $stmt->fetch();
@@ -124,6 +156,7 @@ function post_find(int $id): ?array
 
     $post['id'] = (int) $post['id'];
     $post['published'] = (int) $post['published'];
+    $post['category_id'] = isset($post['category_id']) ? (int) $post['category_id'] : null;
     return $post;
 }
 
@@ -134,11 +167,11 @@ function post_find(int $id): ?array
  */
 function post_find_published_by_slug(string $slug): ?array
 {
+    $withCategory = categories_ensure_schema();
+    $fields = 'id, title, slug, content, published_at, created_at, updated_at'
+        . ($withCategory ? ', category_id' : '');
     $stmt = db()->prepare(
-        'SELECT id, title, slug, content, published_at, created_at, updated_at
-         FROM posts
-         WHERE slug = ? AND published = 1
-         LIMIT 1'
+        'SELECT ' . $fields . ' FROM posts WHERE slug = ? AND published = 1 LIMIT 1'
     );
     $stmt->execute([$slug]);
     $post = $stmt->fetch();
@@ -148,6 +181,7 @@ function post_find_published_by_slug(string $slug): ?array
     }
 
     $post['id'] = (int) $post['id'];
+    $post['category_id'] = isset($post['category_id']) ? (int) $post['category_id'] : null;
     return $post;
 }
 
@@ -207,8 +241,8 @@ function post_unique_slug(string $base, ?int $excludeId = null): string
  * @return array{
  *   errors: list<string>,
  *   fieldErrors: array<string, string>,
- *   data: array{title: string, slug: string, content: string, published: int},
- *   input: array{title: string, slug: string, content: string, published: string}
+ *   data: array{title: string, slug: string, content: string, published: int, category_id: int|null},
+ *   input: array{title: string, slug: string, content: string, published: string, category_id: string}
  * }
  */
 function post_validate_input(array $input, ?int $editingId = null): array
@@ -221,6 +255,14 @@ function post_validate_input(array $input, ?int $editingId = null): array
         $rawPublished = '';
     }
     $rawPublished = (string) $rawPublished;
+    $rawCategory = $input['category_id'] ?? '';
+    if (!is_string($rawCategory) && !is_int($rawCategory)) {
+        $rawCategory = '';
+    }
+    $rawCategory = trim((string) $rawCategory);
+    if ($rawCategory === '0') {
+        $rawCategory = '';
+    }
 
     $title = trim($inputTitle);
     $slugRaw = trim($inputSlug);
@@ -248,6 +290,17 @@ function post_validate_input(array $input, ?int $editingId = null): array
 
     if (!in_array($rawPublished, ['0', '1'], true)) {
         $addError('published', t('validation.status_invalid'));
+    }
+
+    $categoryId = null;
+    if ($rawCategory !== '') {
+        if (ctype_digit($rawCategory) && (int) $rawCategory > 0) {
+            $categoryId = (int) $rawCategory;
+        }
+        if ($categoryId === null || category_find($categoryId) === null) {
+            $addError('category_id', t('validation.category_invalid'));
+            $categoryId = null;
+        }
     }
 
     $slug = '';
@@ -282,12 +335,14 @@ function post_validate_input(array $input, ?int $editingId = null): array
             'slug' => $slug,
             'content' => $content,
             'published' => $published,
+            'category_id' => $categoryId,
         ],
         'input' => [
             'title' => $inputTitle,
             'slug' => $inputSlug,
             'content' => $inputContent,
             'published' => $rawPublished,
+            'category_id' => $rawCategory,
         ],
     ];
 }
@@ -295,26 +350,48 @@ function post_validate_input(array $input, ?int $editingId = null): array
 /**
  * Legt einen neuen Beitrag an und liefert die neue ID.
  *
- * @param array{title: string, slug: string, content: string, published: int} $data
+ * @param array{title: string, slug: string, content: string, published: int, category_id?: int|null} $data
  */
 function post_create(array $data): int
 {
     $timestamp = now();
     $published = !empty($data['published']) ? 1 : 0;
+    $withCategory = categories_ensure_schema();
+    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+    if ($categoryId !== null && !$withCategory) {
+        $categoryId = null;
+    }
 
-    $stmt = db()->prepare(
-        'INSERT INTO posts (title, slug, content, published, published_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    $stmt->execute([
-        $data['title'],
-        $data['slug'],
-        $data['content'],
-        $published,
-        $published === 1 ? $timestamp : null,
-        $timestamp,
-        $timestamp,
-    ]);
+    if ($withCategory) {
+        $stmt = db()->prepare(
+            'INSERT INTO posts (title, slug, content, category_id, published, published_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $data['title'],
+            $data['slug'],
+            $data['content'],
+            $categoryId,
+            $published,
+            $published === 1 ? $timestamp : null,
+            $timestamp,
+            $timestamp,
+        ]);
+    } else {
+        $stmt = db()->prepare(
+            'INSERT INTO posts (title, slug, content, published, published_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $data['title'],
+            $data['slug'],
+            $data['content'],
+            $published,
+            $published === 1 ? $timestamp : null,
+            $timestamp,
+            $timestamp,
+        ]);
+    }
 
     return (int) db()->lastInsertId();
 }
@@ -322,7 +399,7 @@ function post_create(array $data): int
 /**
  * Aktualisiert einen vorhandenen Beitrag.
  *
- * @param array{title: string, slug: string, content: string, published: int} $data
+ * @param array{title: string, slug: string, content: string, published: int, category_id?: int|null} $data
  */
 function post_update(int $id, array $data): void
 {
@@ -334,21 +411,41 @@ function post_update(int $id, array $data): void
     $timestamp = now();
     $published = !empty($data['published']) ? 1 : 0;
     $publishedAt = $published === 1 ? ($existing['published_at'] ?? $timestamp) : null;
+    $withCategory = categories_ensure_schema();
+    $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
 
-    $stmt = db()->prepare(
-        'UPDATE posts
-         SET title = ?, slug = ?, content = ?, published = ?, published_at = ?, updated_at = ?
-         WHERE id = ?'
-    );
-    $stmt->execute([
-        $data['title'],
-        $data['slug'],
-        $data['content'],
-        $published,
-        $publishedAt,
-        $timestamp,
-        $id,
-    ]);
+    if ($withCategory) {
+        $stmt = db()->prepare(
+            'UPDATE posts
+             SET title = ?, slug = ?, content = ?, category_id = ?, published = ?, published_at = ?, updated_at = ?
+             WHERE id = ?'
+        );
+        $stmt->execute([
+            $data['title'],
+            $data['slug'],
+            $data['content'],
+            $categoryId,
+            $published,
+            $publishedAt,
+            $timestamp,
+            $id,
+        ]);
+    } else {
+        $stmt = db()->prepare(
+            'UPDATE posts
+             SET title = ?, slug = ?, content = ?, published = ?, published_at = ?, updated_at = ?
+             WHERE id = ?'
+        );
+        $stmt->execute([
+            $data['title'],
+            $data['slug'],
+            $data['content'],
+            $published,
+            $publishedAt,
+            $timestamp,
+            $id,
+        ]);
+    }
 }
 
 /**

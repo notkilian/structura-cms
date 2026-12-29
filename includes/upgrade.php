@@ -38,6 +38,7 @@ const UPGRADE_REQUIRED_FILES = [
     'includes/bootstrap.php',
     'includes/i18n.php',
     'includes/users.php',
+    'includes/categories.php',
     'includes/schema.php',
     'includes/upgrade.php',
     'includes/zip.php',
