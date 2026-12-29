@@ -10,8 +10,9 @@ declare(strict_types=1);
  *
  * Nach erfolgreicher Installation sperrt sich der Assistent selbst:
  * Sobald includes/config.php existiert, ist er nicht mehr ausführbar.
- * Die Sprache lässt sich auf jeder Seite oben rechts umstellen; die gewählte
- * Sprache wird als Website-Sprache in der Datenbank gespeichert.
+ * Der Assistent läuft auf Deutsch und speichert Deutsch als Website-Sprache.
+ * Die Sprache der Website und der Administration wird danach im
+ * Administrationsbereich gewählt.
  */
 
 require __DIR__ . '/includes/bootstrap.php';
@@ -213,7 +214,6 @@ function install_page_start(string $title, ?string $currentStep): void
         </div>
         <div class="setup-topbar-right">
             <span class="setup-topbar-label"><?= e(t('install.topbar_label')) ?></span>
-            <?= language_switcher('lang-switch--setup') ?>
         </div>
     </div>
 </header>
@@ -497,7 +497,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     }
                 }
 
-                $installLanguage = current_language();
+                $installLanguage = STRUCTURA_DEFAULT_LANGUAGE;
                 $saveSetting = $pdo->prepare(
                     'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?'
                 );
@@ -761,7 +761,7 @@ switch ($step) {
         </dl>
         <div class="alert alert-info">
             <span class="alert-icon"><?= svg_icon('info', 18) ?></span>
-            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'posts' => 'posts', 'settings' => 'settings', 'config' => 'includes/config.php']) ?></p>
+            <p class="alert-text"><?= t_code('install.sum_info', ['users' => 'users', 'posts' => 'posts', 'settings' => 'settings', 'migrations' => 'migrations', 'config' => 'includes/config.php']) ?></p>
         </div>
         <form class="setup-actions" method="post" action="<?= e(install_link('install.php')) ?>">
             <?= csrf_field() ?>

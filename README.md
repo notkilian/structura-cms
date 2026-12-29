@@ -13,7 +13,7 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 - Entwürfe sind öffentlich nicht erreichbar, auch nicht über die direkte URL. Nicht gefundene und unveröffentlichte Beiträge erhalten dieselbe 404-Seite.
 - Beitragstexte werden als reiner Text behandelt und vollständig maskiert ausgegeben (`htmlspecialchars`). Absätze werden durch Leerzeilen gebildet, einzeilige Umbrüche bleiben erhalten.
 - Eigenes Template-System unter `templates/`. Aktiv ist das Template `default`; weitere Vorlagen lassen sich später über `templates/<name>/` und die Einstellung `app.template` ergänzen.
-- Sprachumschaltung oben rechts im Kopfbereich für Deutsch, Englisch, Französisch, Spanisch und Chinesisch. Beitragsinhalte bleiben in der Sprache, in der sie geschrieben wurden.
+- Die Sprache des Frontends folgt der Website-Sprache aus den Einstellungen (Deutsch, Englisch, Französisch, Spanisch oder Chinesisch). Eine Sprachumschaltung gibt es nur in der Administration. Beitragsinhalte bleiben in der Sprache, in der sie geschrieben wurden.
 
 **Administration (`/administrator`)**
 
@@ -24,19 +24,20 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 - Beitrag löschen mit vorgeschalteter Bestätigungsseite (Sicherheitsabfrage). Gelöscht wird erst nach Bestätigung per POST.
 - Benutzer: Übersicht des Administratorkontos und Passwortänderung mit Abfrage des aktuellen Passworts.
 - Einstellungen: Website-Titel, Kurzbeschreibung und Standardsprache der Website bearbeiten, Systeminformationen anzeigen.
-- Sprachumschaltung oben rechts in der oberen Leiste. Die gewählte Sprache gilt für die Oberfläche in diesem Browser und wird in einem Cookie gespeichert.
+- Updates: Upgrade-Paket (Zip) hochladen, prüfen lassen und installieren. Die Kern-Dateien werden gesichert und überschrieben; SQL-Migrationen aus dem Paket werden ausgeführt und protokolliert. Bei einem Fehler werden die Dateien wiederhergestellt.
+- Sprachumschaltung oben rechts in der oberen Leiste – nur im angemeldeten Administrationsbereich. Die gewählte Sprache gilt für die Oberfläche in diesem Browser (Cookie) und ändert nicht die Website-Sprache.
 - Eigenständiges, ruhiges Design mit dunkelmariner Seitenleiste, blauer Aktionsfarbe, hellem Blau für aktive Navigation, Grün für veröffentlichte Beiträge und Erfolge, Orange für Entwürfe und Hinweise, Violett für Systembereiche und Türkis für Informationsbereiche. Die Farben haben feste Funktionen und werden über CSS-Variablen gesteuert.
 
 **Installation (`/install.php`)**
 
 - Vier Schritte: Systemprüfung, Datenbankverbindung mit Verbindungstest, Administrator und Website, Zusammenfassung und Abschluss.
-- Sprachwahl oben rechts auf jeder Seite des Assistenten. Die gewählte Sprache wird als Website-Sprache gespeichert und gilt danach als Standard.
-- Legt die Tabellen `users`, `posts` und `settings` an, speichert den Administrator mit `password_hash()` und schreibt die Konfiguration nach `includes/config.php`.
+- Der Assistent läuft auf Deutsch und speichert Deutsch als Website-Sprache. Die Sprache der Website und der Administration wird danach im Administrationsbereich gewählt.
+- Legt die Tabellen `users`, `posts`, `settings` und `migrations` an, speichert den Administrator mit `password_hash()` und schreibt die Konfiguration nach `includes/config.php`.
 - Nach der Installation ist der Assistent gesperrt, solange `includes/config.php` existiert.
 
 ## Voraussetzungen
 
-- PHP 8.3 oder neuer mit den Erweiterungen `pdo_mysql`, `mbstring` und `session`.
+- PHP 8.3 oder neuer mit den Erweiterungen `pdo_mysql`, `mbstring`, `session` und `zip` (für Updates über die Administration).
 - MySQL oder MariaDB. Die Datenbank muss vor der Installation angelegt sein und leer sein.
 - Apache mit `mod_rewrite` und aktivierten `.htaccess`-Überschreibungen (üblich bei Shared Hosting). Alternativ muss die Umschreibung von `/beitrag/<slug>` auf `index.php?route=post&slug=<slug>` erfolgen.
 
@@ -82,20 +83,22 @@ return [
 
 Die Oberfläche von Structura ist in fünf Sprachen verfügbar: Deutsch (`de`), Englisch (`en`), Französisch (`fr`), Spanisch (`es`) und Chinesisch (`zh`, vereinfacht).
 
-- **Umschalten:** Oben rechts auf jeder Seite – im Frontend, in der Anmeldung, in der Administration und im Installationsassistenten. Die Wahl wird für diesen Browser in einem Cookie gespeichert und gilt für alle Seiten.
-- **Standardsprache der Website:** Während der Installation wird die gewählte Sprache als Website-Sprache gespeichert. Später lässt sie sich in der Administration unter „Einstellungen“ ändern. Sie gilt für alle Besucher, die noch keine eigene Sprachwahl getroffen haben.
+- **Sprachumschaltung nur in der Administration:** Nach der Anmeldung lässt sich die Sprache oben rechts in der oberen Leiste umstellen. Die Wahl wird für diesen Browser im Cookie `structura_lang` gespeichert und gilt für alle Seiten der Administration. Frontend, Installationsassistent und die Anmeldeseite haben keine Sprachumschaltung.
+- **Website-Sprache:** Sie wird in der Administration unter „Einstellungen“ gewählt und gilt für das Frontend sowie als Ausgangssprache der Administration. Der Installationsassistent speichert Deutsch (`de`). Die Anmeldeseite folgt der im Admin-Bereich gewählten Browsersprache, sonst der Website-Sprache.
 - **Inhalte:** Beiträge und eigene Texte werden nicht automatisch übersetzt. Übersetzt werden die Oberfläche, Meldungen, Datumsformate und die Standardtexte des Templates.
-- **Sprachpakete:** Die Übersetzungen liegen als Kern-Dateien unter `includes/lang/<code>.php`. Jede Datei enthält die Metadaten (Anzeigename, Datumsformat, Monatsnamen) und alle Texte. Die Sprachwahl selbst steht in der Datenbank (`settings.site_language`) und im Browser-Cookie und bleibt bei einem Update erhalten.
+- **Sprachpakete:** Die Übersetzungen liegen als Kern-Dateien unter `includes/lang/<code>.php`. Jede Datei enthält die Metadaten (Anzeigename, Datumsformat, Monatsnamen) und alle Texte. Die Website-Sprache steht in der Datenbank (`settings.site_language`), die persönliche Sprachwahl im Admin-Cookie; beide bleiben bei einem Update erhalten.
 
 ## Updates und Nutzerdateien
 
-Structura trennt Kern und Nutzerdaten wie Joomla. Kern-Dateien dürfen bei einem Update überschrieben werden. Nutzerdateien bleiben dabei erhalten:
+Structura trennt Kern und Nutzerdaten wie Joomla. Ein Update lässt sich über die Administration hochladen oder manuell einspielen. Kern-Dateien werden überschrieben, Nutzerdateien bleiben erhalten:
 
-- **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php` (einschließlich `includes/i18n.php` und `includes/lang/`), `templates/default/` und `public/assets/`. Sie werden bei einem Update ersetzt.
-- **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` sowie alle Inhalte und Einstellungen in der Datenbank (Website-Titel, Kurzbeschreibung, Website-Sprache) und die persönliche Sprachwahl im Browser-Cookie. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
+- **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php` (einschließlich `includes/i18n.php`, `includes/lang/` und `includes/upgrade.php`), `templates/default/`, `public/`, `upgrade.json` und die SQL-Migrationen unter `migrations/`. Sie werden bei einem Update ersetzt bzw. ausgeführt.
+- **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` sowie alle Inhalte und Einstellungen in der Datenbank (Website-Titel, Kurzbeschreibung, Website-Sprache) und die persönliche Sprachwahl im Admin-Cookie. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
+- **Upgrade über die Administration:** Unter „Updates“ ein Release-Zip hochladen. Das Paket wird vor dem Entpacken geprüft (Manifest `upgrade.json`, Version, erlaubte Pfade), vorhandene Kern-Dateien werden gesichert, dann überschrieben und die SQL-Migrationen ausgeführt. Schlägt das Kopieren oder eine Migration fehl, werden die Dateien wiederhergestellt.
+- **SQL-Migrationen:** Jede Datei `migrations/*.sql` wird in Dateinamen-Reihenfolge einmalig ausgeführt und mit Prüfsumme und Datum in der Tabelle `migrations` protokolliert.
 - Das Standard-Template `templates/default/` ist Kern. Für eigene Anpassungen das Verzeichnis nach `templates/<eigenname>/` kopieren und in `includes/config.php` unter `app.template` umstellen.
 
-Die vollständigen Regeln und die Update-Schritte stehen in [UPGRADE.md](UPGRADE.md).
+Die vollständigen Regeln, das Paketformat und die Update-Schritte stehen in [UPGRADE.md](UPGRADE.md).
 
 ## Datenbank
 
@@ -107,12 +110,15 @@ Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PRE
 
 **settings**: `setting_key` (Primärschlüssel), `setting_value`. Gespeichert sind `site_title`, `site_tagline` und `site_language` (Sprachcode der Website, z. B. `de`).
 
+**migrations**: `filename` (Primärschlüssel), `checksum` (SHA-256), `applied_at`. Protokolliert jede ausgeführte SQL-Migration aus Upgrade-Paketen.
+
 Die Tabellen sind so angelegt, dass spätere Erweiterungen (Kategorien mit Fremdschlüsseln auf `posts`, Rollen, weitere Inhaltstypen) möglich sind.
 
 ## Sicherheit
 
 - Passwörter werden ausschließlich mit `password_hash()` gespeichert und mit `password_verify()` geprüft.
-- Alle schreibenden Formulare (Login, Beiträge, Löschen, Statuswechsel, Passwort, Einstellungen, Installer) sind durch CSRF-Tokens geschützt. Ungültige Tokens werden abgewiesen.
+- Alle schreibenden Formulare (Login, Beiträge, Löschen, Statuswechsel, Passwort, Einstellungen, Upgrade-Upload, Installer) sind durch CSRF-Tokens geschützt. Ungültige Tokens werden abgewiesen.
+- Upgrade-Pakete werden vor dem Entpacken geprüft: genau ein Wurzelordner, keine Pfadwechsel oder Symlinks, nur Kern-Dateien (kein `includes/config.php`, keine eigenen Templates), Manifest und Version müssen passen, Größengrenzen werden eingehalten.
 - Sessions nutzen `use_strict_mode`, `use_only_cookies`, `HttpOnly`, `SameSite=Lax` und `secure`, wenn HTTPS aktiv ist. Nach Login, Passwortänderung und Installation wird die Session-ID erneuert (`session_regenerate_id`).
 - Zugriffskontrolle: Die Anmeldepflicht wird zentral in `administrator/_init.php` erzwungen. Nur Login und Logout sind ausdrücklich öffentlich.
 - Eingaben werden serverseitig validiert und normalisiert. Slugs erlauben nur Kleinbuchstaben, Zahlen und Bindestriche und sind eindeutig.
@@ -132,6 +138,7 @@ structura/
 │   ├── posts/               index.php, create.php, edit.php, delete.php, toggle.php
 │   ├── users/index.php      Administratorkonto und Passwortänderung
 │   ├── settings/index.php   Website-Einstellungen
+│   ├── updates/index.php    Upgrade per Paket-Upload und SQL-Migrationen
 │   └── assets/              admin.css, admin.js, Schriften
 ├── includes/
 │   ├── bootstrap.php        gemeinsamer Bootstrap
@@ -145,17 +152,20 @@ structura/
 │   ├── settings.php         Einstellungen
 │   ├── schema.php           Tabellendefinitionen für den Installer
 │   ├── template.php         Template-Lader
+│   ├── upgrade.php          Upgrade-Pakete prüfen, installieren, SQL-Migrationen
 │   ├── icons.php            SVG-Icons und Markenzeichen
 │   ├── post_form.php        gemeinsames Beitragsformular
 │   └── admin_header.php, admin_sidebar.php, admin_footer.php
 ├── templates/
 │   ├── .htaccess
 │   └── default/             index.php, post.php, 404.php, header.php, footer.php, style.css, Schriften
+├── migrations/              SQL-Migrationen (README.md, *.sql je Release)
 ├── public/assets/images/    favicon.svg
 ├── index.php                öffentliches Frontend
 ├── install.php              Installationsassistent
+├── upgrade.json             Manifest des Release-Pakets
 ├── .htaccess                URL-Rewriting für das Frontend
-├── UPGRADE.md               Update-Konzept: Kern- und Nutzerdateien
+├── UPGRADE.md               Update-Konzept, Paketformat und SQL-Migrationen
 └── README.md
 ```
 

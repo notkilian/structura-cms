@@ -1697,6 +1697,54 @@ textarea.form-control {
 }
 
 /* ==========================================================================
+   Updates
+   ========================================================================== */
+
+.upgrade-file {
+    height: auto;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.upgrade-submit {
+    margin-top: 14px;
+}
+
+.updates-intro {
+    margin-bottom: 2px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-700);
+}
+
+.updates-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-700);
+}
+
+.updates-section {
+    margin-top: 16px;
+}
+
+.updates-migrations-hint {
+    margin: 0;
+    padding: 12px 16px;
+    border-top: 0;
+}
+
+.updates-code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-800);
+    white-space: nowrap;
+}
+
+/* ==========================================================================
    Anmeldung
    ========================================================================== */
 
@@ -1786,12 +1834,6 @@ textarea.form-control {
     box-shadow: var(--shadow-lg);
 }
 
-.login-card-top {
-    display: flex;
-    justify-content: flex-end;
-    margin: -8px -6px 4px 0;
-}
-
 .login-title {
     font-size: 20px;
     font-weight: 600;
@@ -1868,23 +1910,6 @@ textarea.form-control {
     display: flex;
     align-items: center;
     gap: 12px;
-}
-
-.setup-topbar .lang-switch-toggle {
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.28);
-    color: #e8f0fb;
-}
-
-.setup-topbar .lang-switch-toggle:hover,
-.setup-topbar .lang-switch[open] .lang-switch-toggle {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.55);
-    color: #ffffff;
-}
-
-.setup-topbar .lang-switch-toggle:focus-visible {
-    border-color: #ffffff;
 }
 
 .setup-wrap {
@@ -2210,6 +2235,51 @@ textarea.form-control {
     .table td {
         padding-left: 12px;
         padding-right: 12px;
+    }
+
+    .updates-table thead {
+        display: none;
+    }
+
+    .updates-table,
+    .updates-table tbody,
+    .updates-table tr,
+    .updates-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .updates-table tr {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .updates-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .updates-table td,
+    .updates-table tbody tr:last-child td {
+        padding: 0;
+        border: 0;
+    }
+
+    .updates-table td + td {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--ink-500);
+    }
+
+    .updates-table td + td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--ink-500);
+    }
+
+    .updates-code {
+        font-size: 12px;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .setup-steps {

@@ -6,8 +6,9 @@ declare(strict_types=1);
  *
  * Die Sprachpakete liegen als Kern-Dateien unter includes/lang/<code>.php.
  * Die gewählte Sprache wird nie in einer Datei gespeichert, sondern:
- * - im Browser-Cookie (Sprachwahl über die Umschaltung oben rechts),
+ * - im Browser-Cookie (Sprachwahl oben rechts in der Administration; gilt nur dort),
  * - als Standardsprache der Website in der Datenbank (settings.site_language).
+ * Frontend, Anmeldung und Installer verwenden immer die Website-Sprache.
  * Ein Update, das die Kern-Dateien überschreibt, lässt die Sprachwahl intakt.
  */
 
@@ -68,10 +69,20 @@ function is_valid_language(string $code): bool
 }
 
 /**
+ * Wahr, wenn die Anfrage innerhalb der Administration läuft. Die Konstante
+ * wird in administrator/_init.php gesetzt, also auch für die Login-Seite.
+ */
+function is_admin_area(): bool
+{
+    return defined('STRUCTURA_ADMIN_AREA') && STRUCTURA_ADMIN_AREA === true;
+}
+
+/**
  * Aktuelle Sprache der Anfrage.
  *
- * Reihenfolge: Browser-Cookie (bewusste Sprachwahl) vor
- * Website-Standardsprache aus der Datenbank vor Deutsch.
+ * Im Administrationsbereich gilt zuerst die persönliche Sprachwahl aus dem
+ * Cookie. Überall sonst (Frontend, Installer, Fehlerseiten) gilt allein die
+ * Website-Sprache aus der Datenbank, danach Deutsch.
  */
 function current_language(bool $refresh = false): string
 {
@@ -81,11 +92,13 @@ function current_language(bool $refresh = false): string
         return $language;
     }
 
-    $cookie = $_COOKIE[STRUCTURA_LANGUAGE_COOKIE] ?? null;
-    if (is_string($cookie)) {
-        $candidate = strtolower(trim($cookie));
-        if (is_valid_language($candidate)) {
-            return $language = $candidate;
+    if (is_admin_area()) {
+        $cookie = $_COOKIE[STRUCTURA_LANGUAGE_COOKIE] ?? null;
+        if (is_string($cookie)) {
+            $candidate = strtolower(trim($cookie));
+            if (is_valid_language($candidate)) {
+                return $language = $candidate;
+            }
         }
     }
 
@@ -140,7 +153,7 @@ function language_name(?string $code = null): string
 }
 
 /**
- * Speichert die Sprachwahl für diesen Browser im Cookie.
+ * Speichert die Sprachwahl für die Administration im Cookie dieses Browsers.
  */
 function set_language(string $code): bool
 {
@@ -202,11 +215,15 @@ function language_switch_url(string $code): string
 }
 
 /**
- * Verarbeitet eine Sprachumschaltung per ?lang=<code> und leitet auf
- * dieselbe Adresse ohne den Parameter um.
+ * Verarbeitet eine Sprachumschaltung per ?lang=<code> im angemeldeten
+ * Administrationsbereich und leitet auf dieselbe Adresse ohne den Parameter um.
  */
-function structura_handle_language_switch(): never
+function structura_handle_language_switch(): void
 {
+    if (!is_admin_area()) {
+        return;
+    }
+
     $requested = is_string($_GET['lang'] ?? null) ? strtolower(trim((string) $_GET['lang'])) : '';
     if (is_valid_language($requested)) {
         set_language($requested);

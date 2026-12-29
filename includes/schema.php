@@ -6,6 +6,20 @@ declare(strict_types=1);
  */
 
 /**
+ * CREATE-TABLE-Anweisung für das Migrationsprotokoll. Wird vom Installer und
+ * vom Upgrade-System (vor dem Ausführen von Migrationen) verwendet.
+ */
+function structura_migrations_table_statement(): string
+{
+    return "CREATE TABLE IF NOT EXISTS migrations (
+            filename VARCHAR(191) NOT NULL,
+            checksum CHAR(64) NOT NULL,
+            applied_at DATETIME NOT NULL,
+            PRIMARY KEY (filename)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+}
+
+/**
  * Liefert die CREATE-TABLE-Anweisungen in Ausführungsreihenfolge.
  *
  * @return list<string>
@@ -43,5 +57,7 @@ function structura_schema_statements(): array
             setting_value TEXT NOT NULL,
             PRIMARY KEY (setting_key)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+        structura_migrations_table_statement(),
     ];
 }
