@@ -14,7 +14,12 @@ declare(strict_types=1);
  * Nutzerdateien (includes/config.php, eigene Templates unter templates/,
  * Datenbankinhalte) werden nie überschrieben. Die Website-Sprache steht in
  * settings.site_language, die persönliche Sprachwahl im Browser-Cookie.
+ *
+ * Zum Entpacken wird ZipArchive (PHP-Erweiterung zip) bevorzugt. Fehlt sie,
+ * nutzt includes/zip.php den zlib-Fallback für Standard-Zips (Store/Deflate).
  */
+
+require_once __DIR__ . '/zip.php';
 
 const UPGRADE_MAX_UPLOAD_BYTES = 10485760;      // 10 MB Zip-Datei
 const UPGRADE_MAX_TOTAL_BYTES = 26214400;       // 25 MB entpackt
@@ -34,6 +39,7 @@ const UPGRADE_REQUIRED_FILES = [
     'includes/i18n.php',
     'includes/schema.php',
     'includes/upgrade.php',
+    'includes/zip.php',
 ];
 
 /**
@@ -269,9 +275,9 @@ function upgrade_is_core_file(string $relativePath): bool
  *     migrations: list<string>
  * }
  */
-function upgrade_inspect_archive(ZipArchive $zip): array
+function upgrade_inspect_archive(StructuraUpgradeZip $zip): array
 {
-    $entryCount = $zip->numFiles;
+    $entryCount = $zip->count();
     if ($entryCount < 1 || $entryCount > UPGRADE_MAX_FILES * 2) {
         throw new RuntimeException(t('updates.error_package_invalid'));
     }
@@ -282,7 +288,7 @@ function upgrade_inspect_archive(ZipArchive $zip): array
     $totalBytes = 0;
 
     for ($i = 0; $i < $entryCount; $i++) {
-        $name = $zip->getNameIndex($i);
+        $name = $zip->entryName($i);
         if (!is_string($name) || $name === '') {
             throw new RuntimeException(t('updates.error_package_invalid'));
         }
@@ -312,24 +318,17 @@ function upgrade_inspect_archive(ZipArchive $zip): array
             continue;
         }
 
-        $stat = $zip->statIndex($i);
-        if (!is_array($stat)) {
+        // Dateityp aus den externen Attributen prüfen (Symlinks ablehnen).
+        $size = $zip->entrySize($i);
+        if ($size === null) {
             throw new RuntimeException(t('updates.error_package_invalid'));
         }
-
-        // Dateityp aus den externen Attributen prüfen (Symlinks ablehnen).
-        // statIndex() liefert external_attr nicht, deshalb die eigene Abfrage.
-        $opsys = 0;
-        $attributes = 0;
-        if ($zip->getExternalAttributesIndex($i, $opsys, $attributes)) {
-            $mode = ((int) $attributes >> 16) & 0xFFFF;
-            $type = $mode & 0170000;
-            if ($type === 0120000) {
-                throw new RuntimeException(t('updates.error_package_invalid'));
-            }
-            if ($type !== 0 && $type !== ($isDirectory ? 0040000 : 0100000)) {
-                throw new RuntimeException(t('updates.error_package_invalid'));
-            }
+        $type = $zip->entryType($i);
+        if ($type === 0120000) {
+            throw new RuntimeException(t('updates.error_package_invalid'));
+        }
+        if ($type !== 0 && $type !== ($isDirectory ? 0040000 : 0100000)) {
+            throw new RuntimeException(t('updates.error_package_invalid'));
         }
 
         if ($isDirectory) {
@@ -343,7 +342,6 @@ function upgrade_inspect_archive(ZipArchive $zip): array
         }
         $seenLower[$lowerPath] = true;
 
-        $size = (int) ($stat['size'] ?? 0);
         $totalBytes += $size;
         if ($size < 0 || $size > UPGRADE_MAX_FILE_BYTES || $totalBytes > UPGRADE_MAX_TOTAL_BYTES || count($files) >= UPGRADE_MAX_FILES) {
             throw new RuntimeException(t('updates.error_too_large', ['size' => upgrade_format_bytes(UPGRADE_MAX_TOTAL_BYTES)]));
@@ -363,7 +361,10 @@ function upgrade_inspect_archive(ZipArchive $zip): array
         throw new RuntimeException(t('updates.error_manifest_invalid'));
     }
 
-    $manifestRaw = $zip->getFromIndex($files['upgrade.json']['index']);
+    $manifestRaw = $zip->entryData($files['upgrade.json']['index']);
+    if ($manifestRaw === null && $zip->lastError() === 'unsupported') {
+        throw new RuntimeException(t('updates.error_zip_unsupported'));
+    }
     if (!is_string($manifestRaw) || strlen($manifestRaw) > UPGRADE_MAX_MANIFEST_BYTES) {
         throw new RuntimeException(t('updates.error_manifest_invalid'));
     }
@@ -448,10 +449,13 @@ function upgrade_inspect_archive(ZipArchive $zip): array
  * Schreibt eine Datei aus dem Archiv in den Arbeitsordner und liefert die
  * tatsächlich geschriebene Byteanzahl.
  */
-function upgrade_extract_entry(ZipArchive $zip, int $index, string $relativePath, string $stageDir): int
+function upgrade_extract_entry(StructuraUpgradeZip $zip, int $index, string $relativePath, string $stageDir): int
 {
-    $data = $zip->getFromIndex($index);
+    $data = $zip->entryData($index);
     if (!is_string($data)) {
+        if ($zip->lastError() === 'unsupported') {
+            throw new RuntimeException(t('updates.error_zip_unsupported'));
+        }
         throw new RuntimeException(t('updates.error_package_invalid'));
     }
 
@@ -530,7 +534,7 @@ function upgrade_restore_files(array $coreFiles, array $existed, string $backupD
  */
 function upgrade_install_package(string $zipPath): array
 {
-    if (!class_exists('ZipArchive')) {
+    if (!StructuraUpgradeZip::isSupported()) {
         throw new RuntimeException(t('updates.error_zip_extension'));
     }
     if (!is_file($zipPath) || !is_readable($zipPath)) {
@@ -540,8 +544,11 @@ function upgrade_install_package(string $zipPath): array
         throw new RuntimeException(t('updates.error_too_large', ['size' => upgrade_format_bytes(UPGRADE_MAX_UPLOAD_BYTES)]));
     }
 
-    $zip = new ZipArchive();
-    if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
+    $zip = new StructuraUpgradeZip();
+    if (!$zip->open($zipPath)) {
+        if ($zip->lastError() === 'unsupported') {
+            throw new RuntimeException(t('updates.error_zip_unsupported'));
+        }
         throw new RuntimeException(t('updates.error_not_zip'));
     }
 
@@ -686,7 +693,7 @@ function upgrade_install_package(string $zipPath): array
         ];
     } finally {
         if ($zipOpen) {
-            @$zip->close();
+            $zip->close();
         }
         upgrade_remove_dir($workDir);
     }

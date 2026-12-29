@@ -6,6 +6,13 @@ require dirname(__DIR__) . '/_init.php';
 $error = null;
 $uploadLimit = upgrade_upload_limit_bytes();
 $uploadLimitLabel = upgrade_format_bytes($uploadLimit);
+$reader = StructuraUpgradeZip::activeReader();
+$readerLabels = [
+    'zip' => t('updates.reader_zip'),
+    'zlib' => t('updates.reader_zlib'),
+    'none' => t('updates.reader_none'),
+];
+$readerLabel = $readerLabels[$reader] ?? t('updates.reader_none');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // Bei Überschreiten von post_max_size sind $_POST und $_FILES leer.
@@ -80,6 +87,13 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
             <p class="alert-text"><?= e($error) ?></p>
         </div>
     </div>
+<?php elseif ($reader === 'none'): ?>
+    <div class="flash-stack">
+        <div class="alert alert-error" role="alert">
+            <span class="alert-icon"><?= svg_icon('alert', 18) ?></span>
+            <p class="alert-text"><?= e(t('updates.error_zip_extension')) ?></p>
+        </div>
+    </div>
 <?php endif; ?>
 
 <div class="two-col">
@@ -116,6 +130,7 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                 <dl class="detail-list">
                     <div><dt><?= e(t('updates.sys_version')) ?></dt><dd><?= e(t('common.version', ['version' => STRUCTURA_VERSION])) ?></dd></div>
                     <div><dt><?= e(t('updates.sys_upload')) ?></dt><dd><?= e($uploadLimitLabel) ?></dd></div>
+                    <div><dt><?= e(t('updates.sys_reader')) ?></dt><dd><?= e($readerLabel) ?></dd></div>
                 </dl>
                 <p class="panel-hint"><?= e(t('updates.format_preserved')) ?></p>
             </div>

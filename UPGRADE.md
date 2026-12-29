@@ -11,7 +11,7 @@ Es gibt zwei Wege:
 
 Voraussetzungen:
 
-- PHP-Erweiterung `zip`.
+- PHP-Erweiterung `zip` oder `zlib`. Mit `ZipArchive` (Erweiterung `zip`) werden alle gängigen Zips entpackt; fehlt sie, nutzt der eingebaute Fallback `includes/zip.php` die zlib-Funktionen (`gzinflate`) für Standard-Zips mit den Verfahren Store und Deflate, ohne Zip64 und ohne Verschlüsselung. Die Seite „Updates“ zeigt den aktiven Entpacker an; Zips mit nicht unterstützten Funktionen werden im Fallback mit einer eigenen Meldung abgelehnt.
 - Schreibrechte des Webservers auf die Kern-Dateien und Verzeichnisse der Installation.
 - Vor dem Update eine Sicherung von Dateien und Datenbank anlegen.
 
@@ -74,7 +74,7 @@ Nur Kern-Dateien werden übernommen:
 - `templates/default/` und `templates/.htaccess`
 - `public/` (komplett)
 
-Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/schema.php`, `includes/upgrade.php`.
+Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
 
 Nicht erlaubt und führen zur Ablehnung des ganzen Pakets:
 

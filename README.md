@@ -37,7 +37,7 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 
 ## Voraussetzungen
 
-- PHP 8.3 oder neuer mit den Erweiterungen `pdo_mysql`, `mbstring`, `session` und `zip` (für Updates über die Administration).
+- PHP 8.3 oder neuer mit den Erweiterungen `pdo_mysql`, `mbstring` und `session`. Für Updates über die Administration wird `zip` oder `zlib` benötigt; `zlib` ist meist vorhanden und dient als Fallback, wenn die `zip`-Erweiterung fehlt.
 - MySQL oder MariaDB. Die Datenbank muss vor der Installation angelegt sein und leer sein.
 - Apache mit `mod_rewrite` und aktivierten `.htaccess`-Überschreibungen (üblich bei Shared Hosting). Alternativ muss die Umschreibung von `/beitrag/<slug>` auf `index.php?route=post&slug=<slug>` erfolgen.
 
@@ -94,7 +94,7 @@ Structura trennt Kern und Nutzerdaten wie Joomla. Ein Update lässt sich über d
 
 - **Kern:** alle versionierten Dateien, insbesondere `administrator/`, `includes/` ohne `config.php` (einschließlich `includes/i18n.php`, `includes/lang/` und `includes/upgrade.php`), `templates/default/`, `public/`, `upgrade.json` und die SQL-Migrationen unter `migrations/`. Sie werden bei einem Update ersetzt bzw. ausgeführt.
 - **Nutzerdateien:** `includes/config.php`, eigene Templates unter `templates/<eigenname>/` sowie alle Inhalte und Einstellungen in der Datenbank (Website-Titel, Kurzbeschreibung, Website-Sprache) und die persönliche Sprachwahl im Admin-Cookie. Sie sind nicht Teil eines Release-Pakets und werden nie überschrieben.
-- **Upgrade über die Administration:** Unter „Updates“ ein Release-Zip hochladen. Das Paket wird vor dem Entpacken geprüft (Manifest `upgrade.json`, Version, erlaubte Pfade), vorhandene Kern-Dateien werden gesichert, dann überschrieben und die SQL-Migrationen ausgeführt. Schlägt das Kopieren oder eine Migration fehl, werden die Dateien wiederhergestellt.
+- **Upgrade über die Administration:** Unter „Updates“ ein Release-Zip hochladen. Das Paket wird vor dem Entpacken geprüft (Manifest `upgrade.json`, Version, erlaubte Pfade), vorhandene Kern-Dateien werden gesichert, dann überschrieben und die SQL-Migrationen ausgeführt. Schlägt das Kopieren oder eine Migration fehl, werden die Dateien wiederhergestellt. Zum Entpacken wird die PHP-Erweiterung `zip` bevorzugt; fehlt sie, entpackt der eingebaute Fallback über `zlib` Standard-Zips (Store/Deflate). Die Seite „Updates“ zeigt den aktiven Entpacker an.
 - **SQL-Migrationen:** Jede Datei `migrations/*.sql` wird in Dateinamen-Reihenfolge einmalig ausgeführt und mit Prüfsumme und Datum in der Tabelle `migrations` protokolliert.
 - Das Standard-Template `templates/default/` ist Kern. Für eigene Anpassungen das Verzeichnis nach `templates/<eigenname>/` kopieren und in `includes/config.php` unter `app.template` umstellen.
 
@@ -153,6 +153,7 @@ structura/
 │   ├── schema.php           Tabellendefinitionen für den Installer
 │   ├── template.php         Template-Lader
 │   ├── upgrade.php          Upgrade-Pakete prüfen, installieren, SQL-Migrationen
+│   ├── zip.php              Zip-Leser (ZipArchive oder zlib-Fallback)
 │   ├── icons.php            SVG-Icons und Markenzeichen
 │   ├── post_form.php        gemeinsames Beitragsformular
 │   └── admin_header.php, admin_sidebar.php, admin_footer.php
