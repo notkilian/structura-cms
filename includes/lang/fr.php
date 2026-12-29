@@ -56,6 +56,7 @@ return [
         'nav.dashboard' => 'Tableau de bord',
         'nav.posts' => 'Articles',
         'nav.categories' => 'Catégories',
+        'nav.menu' => 'Menu',
         'nav.management' => 'Gestion',
         'nav.users' => 'Utilisateurs',
         'nav.settings' => 'Réglages',
@@ -339,6 +340,12 @@ return [
         'settings.site_title_hint' => 'Apparaît dans l\'onglet du navigateur et dans l\'en-tête du site public.',
         'settings.tagline_label' => 'Slogan',
         'settings.tagline_hint' => 'Facultatif. Apparaît sous le titre du site et sert de description aux moteurs de recherche.',
+        'settings.logo_label' => 'Logo',
+        'settings.logo_hint' => 'Facultatif. Choisissez une image dans le dossier public/ (par exemple public/logo.svg). Le logo apparaît dans l’en-tête du site.',
+        'settings.logo_none' => 'Aucun logo',
+        'settings.logo_preview' => 'Aperçu du logo',
+        'settings.logo_empty' => 'Aucun fichier image n’a été trouvé dans le dossier public/. Formats autorisés : SVG, PNG, JPG, WebP, GIF et AVIF.',
+        'settings.logo_template_hint' => 'Remarque : le modèle actif {template} doit reprendre l’affichage du logo du modèle par défaut pour que le logo apparaisse dans l’en-tête.',
         'settings.language_label' => 'Langue du site',
         'settings.language_hint' => 'Langue par défaut du site pour le frontend et l’assistant d’installation. La langue de l’administration se choisit en haut à droite de la barre supérieure.',
         'settings.submit' => 'Enregistrer les réglages',
@@ -352,6 +359,7 @@ return [
         'settings.error_title_required' => 'Veuillez saisir un titre pour le site.',
         'settings.error_title_long' => 'Le titre du site ne doit pas dépasser 120 caractères.',
         'settings.error_tagline_long' => 'Le slogan ne doit pas dépasser 250 caractères.',
+        'settings.error_logo_invalid' => 'Veuillez choisir un fichier image valide dans le dossier public/.',
         'settings.error_language_invalid' => 'Veuillez choisir une langue disponible.',
 
         // Site public

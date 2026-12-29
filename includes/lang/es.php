@@ -56,6 +56,7 @@ return [
         'nav.dashboard' => 'Panel',
         'nav.posts' => 'Entradas',
         'nav.categories' => 'Categorías',
+        'nav.menu' => 'Menú',
         'nav.management' => 'Gestión',
         'nav.users' => 'Usuarios',
         'nav.settings' => 'Ajustes',
@@ -339,6 +340,12 @@ return [
         'settings.site_title_hint' => 'Aparece en la pestaña del navegador y en la cabecera del sitio web público.',
         'settings.tagline_label' => 'Descripción breve',
         'settings.tagline_hint' => 'Opcional. Aparece debajo del título del sitio web y como descripción para los motores de búsqueda.',
+        'settings.logo_label' => 'Logotipo',
+        'settings.logo_hint' => 'Opcional. Elija una imagen de la carpeta public/ (por ejemplo, public/logo.svg). El logotipo aparece en la cabecera del sitio web.',
+        'settings.logo_none' => 'Sin logotipo',
+        'settings.logo_preview' => 'Vista previa del logotipo',
+        'settings.logo_empty' => 'No se encontraron archivos de imagen en la carpeta public/. Formatos permitidos: SVG, PNG, JPG, WebP, GIF y AVIF.',
+        'settings.logo_template_hint' => 'Nota: La plantilla activa {template} debe adoptar la salida del logotipo de la plantilla predeterminada para que el logotipo aparezca en la cabecera.',
         'settings.language_label' => 'Idioma del sitio web',
         'settings.language_hint' => 'Idioma predeterminado del sitio para el frontend y el asistente de instalación. El idioma de la administración se elige arriba a la derecha en la barra superior.',
         'settings.submit' => 'Guardar ajustes',
@@ -352,6 +359,7 @@ return [
         'settings.error_title_required' => 'Introduzca un título para el sitio web.',
         'settings.error_title_long' => 'El título del sitio web no puede superar los 120 caracteres.',
         'settings.error_tagline_long' => 'La descripción breve no puede superar los 250 caracteres.',
+        'settings.error_logo_invalid' => 'Seleccione un archivo de imagen válido de la carpeta public/.',
         'settings.error_language_invalid' => 'Seleccione un idioma disponible.',
 
         // Sitio público

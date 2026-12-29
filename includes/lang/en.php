@@ -55,6 +55,7 @@ return [
         'nav.dashboard' => 'Dashboard',
         'nav.posts' => 'Posts',
         'nav.categories' => 'Categories',
+        'nav.menu' => 'Menu',
         'nav.management' => 'Management',
         'nav.users' => 'Users',
         'nav.settings' => 'Settings',
@@ -338,6 +339,12 @@ return [
         'settings.site_title_hint' => 'Shown in the browser tab and in the header of the public website.',
         'settings.tagline_label' => 'Tagline',
         'settings.tagline_hint' => 'Optional. Shown below the website title and used as the description for search engines.',
+        'settings.logo_label' => 'Logo',
+        'settings.logo_hint' => 'Optional. Choose an image from the public/ folder (for example public/logo.svg). The logo appears in the website header.',
+        'settings.logo_none' => 'No logo',
+        'settings.logo_preview' => 'Logo preview',
+        'settings.logo_empty' => 'No image files were found in the public/ folder. Allowed formats are SVG, PNG, JPG, WebP, GIF and AVIF.',
+        'settings.logo_template_hint' => 'Note: The active template {template} must adopt the logo output from the default template for the logo to appear in the header.',
         'settings.language_label' => 'Website language',
         'settings.language_hint' => 'Default language of the website for the frontend and the installer. You choose the administration language at the top right of the top bar.',
         'settings.submit' => 'Save settings',
@@ -351,6 +358,7 @@ return [
         'settings.error_title_required' => 'Please enter a website title.',
         'settings.error_title_long' => 'The website title must not exceed 120 characters.',
         'settings.error_tagline_long' => 'The tagline must not exceed 250 characters.',
+        'settings.error_logo_invalid' => 'Please choose a valid image file from the public/ folder.',
         'settings.error_language_invalid' => 'Please select an available language.',
 
         // Public frontend

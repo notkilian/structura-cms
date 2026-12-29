@@ -12,6 +12,7 @@ if (!is_valid_language($storedLanguage)) {
 $input = [
     'site_title' => setting('site_title', 'Structura'),
     'site_tagline' => setting('site_tagline', ''),
+    'site_logo' => site_logo_path(),
     'site_language' => $storedLanguage,
 ];
 $fieldErrors = [];
@@ -23,6 +24,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $input = [
         'site_title' => trim(post_string('site_title')),
         'site_tagline' => trim(post_string('site_tagline')),
+        'site_logo' => trim(post_string('site_logo')),
         'site_language' => strtolower(trim(post_string('site_language', 'de'))),
     ];
 
@@ -34,6 +36,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if (mb_strlen($input['site_tagline'], 'UTF-8') > 250) {
         $fieldErrors['site_tagline'] = t('settings.error_tagline_long');
+    }
+
+    if ($input['site_logo'] !== '' && !site_logo_is_allowed($input['site_logo'])) {
+        $fieldErrors['site_logo'] = t('settings.error_logo_invalid');
     }
 
     if (!is_valid_language($input['site_language'])) {
@@ -52,8 +58,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     http_response_code(422);
 }
 
+$availableLogos = site_logo_available_images(site_logo_path());
+$logoPreviewUrl = $input['site_logo'] !== '' ? site_logo_url_for($input['site_logo']) : '';
 $dbVersion = (string) db()->query('SELECT VERSION()')->fetchColumn();
 $templateName = active_template();
+$logoTemplateHint = $templateName !== 'default' ? ' ' . t('settings.logo_template_hint', ['template' => $templateName]) : '';
+$logoHint = t('settings.logo_hint') . $logoTemplateHint;
+$logoEmptyHint = t('settings.logo_empty') . $logoTemplateHint;
 $languages = available_languages();
 
 $pageTitle = t('settings.title');
@@ -111,6 +122,29 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                     <?php else: ?>
                         <p class="form-hint" id="setting-tagline-hint"><?= e(t('settings.tagline_hint')) ?></p>
                     <?php endif; ?>
+                </div>
+                <div class="form-group">
+                    <label for="setting-logo"><?= e(t('settings.logo_label')) ?></label>
+                    <select class="form-control<?= isset($fieldErrors['site_logo']) ? ' is-invalid' : '' ?>" id="setting-logo" name="site_logo" data-logo-select
+                            <?= isset($fieldErrors['site_logo']) ? 'aria-invalid="true" aria-describedby="setting-logo-error"' : 'aria-describedby="setting-logo-hint"' ?>>
+                        <option value=""><?= e(t('settings.logo_none')) ?></option>
+                        <?php foreach ($availableLogos as $logoPath): ?>
+                            <option value="<?= e($logoPath) ?>" data-logo-url="<?= e(site_logo_public_url($logoPath)) ?>"<?= $input['site_logo'] === $logoPath ? ' selected' : '' ?>><?= e($logoPath) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($fieldErrors['site_logo'])): ?>
+                        <p class="form-error" id="setting-logo-error"><?= e($fieldErrors['site_logo']) ?></p>
+                    <?php elseif ($availableLogos === []): ?>
+                        <p class="form-hint" id="setting-logo-hint"><?= e($logoEmptyHint) ?></p>
+                    <?php else: ?>
+                        <p class="form-hint" id="setting-logo-hint"><?= e($logoHint) ?></p>
+                    <?php endif; ?>
+                    <div class="logo-preview" data-logo-preview<?= $logoPreviewUrl === '' ? ' hidden' : '' ?>>
+                        <p class="logo-preview-label"><?= e(t('settings.logo_preview')) ?></p>
+                        <div class="logo-preview-frame">
+                            <img<?= $logoPreviewUrl !== '' ? ' src="' . e($logoPreviewUrl) . '"' : '' ?> alt="" data-logo-preview-image>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label for="setting-language"><?= e(t('settings.language_label')) ?></label>

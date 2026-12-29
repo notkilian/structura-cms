@@ -18,6 +18,7 @@ if (!is_installed()) {
 
 $siteTitle = setting('site_title', 'Structura');
 $siteTagline = setting('site_tagline', '');
+$siteLogoUrl = site_logo_url();
 $route = is_string($_GET['route'] ?? null) ? (string) $_GET['route'] : 'home';
 
 $headerCategories = categories_all();
@@ -29,6 +30,7 @@ foreach ($headerCategories as $headerCategory) {
 $baseVars = [
     'siteTitle' => $siteTitle,
     'siteTagline' => $siteTagline,
+    'siteLogoUrl' => $siteLogoUrl,
     'headerCategories' => $headerCategories,
     'categoriesById' => $categoriesById,
 ];

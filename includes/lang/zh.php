@@ -55,6 +55,7 @@ return [
         'nav.dashboard' => '仪表盘',
         'nav.posts' => '文章',
         'nav.categories' => '分类',
+        'nav.menu' => '菜单',
         'nav.management' => '管理',
         'nav.users' => '用户',
         'nav.settings' => '设置',
@@ -338,6 +339,12 @@ return [
         'settings.site_title_hint' => '显示在浏览器标签页标题和公开网站的页眉中。',
         'settings.tagline_label' => '简短描述',
         'settings.tagline_hint' => '可选。显示在网站标题下方，并用作搜索引擎描述。',
+        'settings.logo_label' => '标志',
+        'settings.logo_hint' => '可选。从 public/ 文件夹中选择一张图片（例如 public/logo.svg）。标志将显示在网站页眉中。',
+        'settings.logo_none' => '无标志',
+        'settings.logo_preview' => '标志预览',
+        'settings.logo_empty' => '在 public/ 文件夹中未找到图片文件。允许的格式：SVG、PNG、JPG、WebP、GIF 和 AVIF。',
+        'settings.logo_template_hint' => '提示：当前模板 {template} 需要采用默认模板的标志输出，标志才会显示在页眉中。',
         'settings.language_label' => '网站语言',
         'settings.language_hint' => '网站前端和安装向导的默认语言。管理界面的语言在顶部栏右上角选择。',
         'settings.submit' => '保存设置',
@@ -351,6 +358,7 @@ return [
         'settings.error_title_required' => '请输入网站标题。',
         'settings.error_title_long' => '网站标题不能超过 120 个字符。',
         'settings.error_tagline_long' => '简短描述不能超过 250 个字符。',
+        'settings.error_logo_invalid' => '请从 public/ 文件夹中选择有效的图片文件。',
         'settings.error_language_invalid' => '请选择一种可用的语言。',
 
         // 公开网站
