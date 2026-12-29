@@ -120,6 +120,7 @@ a:hover {
     margin: 0 auto;
     padding: 30px 24px 24px;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px 24px;
@@ -159,6 +160,48 @@ a:hover {
     color: var(--muted);
 }
 
+/* Kategorienavigation im Kopfbereich */
+.site-nav {
+    flex: 0 1 auto;
+    max-width: 100%;
+    padding-top: 8px;
+}
+
+.site-nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-nav-link {
+    display: inline-block;
+    padding: 3px 0 2px;
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.site-nav-link:hover {
+    color: var(--blue-dark);
+    border-bottom-color: var(--blue);
+    text-decoration: none;
+}
+
+.site-nav-link.is-active {
+    color: var(--navy);
+    border-bottom-color: var(--blue);
+}
+
 /* Inhalt */
 .site-main {
     flex: 1;
@@ -186,6 +229,27 @@ a:hover {
 .post-card:last-child {
     border-bottom: 0;
     padding-bottom: 0;
+}
+
+.post-category {
+    display: inline-block;
+    margin-bottom: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.post-category:hover {
+    color: var(--blue-dark);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
 }
 
 .post-date {
@@ -245,11 +309,35 @@ a:hover {
     text-decoration: none;
 }
 
+/* Kategorieseite */
+.category-header {
+    margin-bottom: 26px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+.category-header .post-back {
+    margin-bottom: 14px;
+}
+
+.category-title {
+    font-size: clamp(1.7rem, 4vw, 2.2rem);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.016em;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+}
+
 /* Einzelner Beitrag */
 .post-header {
     margin-bottom: 26px;
     padding-bottom: 22px;
     border-bottom: 1px solid var(--line);
+}
+
+.post-header .post-category {
+    margin-bottom: 12px;
 }
 
 .post-back {
@@ -320,7 +408,8 @@ a:hover {
     max-width: 56ch;
 }
 
-.empty-state h1 {
+.empty-state h1,
+.empty-state-title {
     font-size: clamp(1.5rem, 3vw, 1.8rem);
     font-weight: 600;
     line-height: 1.2;
@@ -397,6 +486,16 @@ a:hover {
     .site-header-inner {
         padding: 22px 18px 18px;
         gap: 12px;
+    }
+
+    .site-nav {
+        width: 100%;
+        padding-top: 0;
+    }
+
+    .site-nav-list {
+        justify-content: flex-start;
+        gap: 4px 16px;
     }
 
     .site-main {

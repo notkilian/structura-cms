@@ -27,20 +27,38 @@ function template_asset(string $path): string
 }
 
 /**
+ * Pfad zu einer Template-Datei. Fehlt die Datei im aktiven Template (z. B. bei
+ * einem älteren eigenen Template nach einem Update), wird auf das
+ * Standard-Template zurückgegriffen.
+ */
+function template_path(string $template): string
+{
+    if (!preg_match('/^[a-z0-9_-]+$/', $template)) {
+        throw new InvalidArgumentException('Ungültiger Template-Name.');
+    }
+
+    $active = active_template();
+    $file = STRUCTURA_ROOT . '/templates/' . $active . '/' . $template . '.php';
+    if (is_file($file)) {
+        return $file;
+    }
+
+    $fallback = STRUCTURA_ROOT . '/templates/default/' . $template . '.php';
+    if ($active !== 'default' && is_file($fallback)) {
+        return $fallback;
+    }
+
+    throw new RuntimeException('Template nicht gefunden: ' . $template);
+}
+
+/**
  * Rendert ein Template mit den übergebenen Variablen.
  *
  * @param array<string, mixed> $vars
  */
 function render_template(string $template, array $vars = []): void
 {
-    if (!preg_match('/^[a-z0-9_-]+$/', $template)) {
-        throw new InvalidArgumentException('Ungültiger Template-Name.');
-    }
-
-    $file = STRUCTURA_ROOT . '/templates/' . active_template() . '/' . $template . '.php';
-    if (!is_file($file)) {
-        throw new RuntimeException('Template nicht gefunden: ' . $template);
-    }
+    $file = template_path($template);
 
     extract($vars, EXTR_SKIP);
     include $file;

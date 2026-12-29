@@ -34,9 +34,9 @@ $navIsAdmin = is_admin_user($navUser);
                 </a>
             </li>
             <li>
-                <span class="nav-item is-planned" aria-disabled="true" title="<?= e(t('nav.categories_title')) ?>">
-                    <?= svg_icon('categories', 18) ?><span><?= e(t('nav.categories')) ?></span><span class="nav-soon"><?= e(t('nav.soon')) ?></span>
-                </span>
+                <a class="nav-item<?= $activeNav === 'categories' ? ' is-active' : '' ?>" href="<?= e(url('administrator/categories/')) ?>"<?= $activeNav === 'categories' ? ' aria-current="page"' : '' ?>>
+                    <?= svg_icon('categories', 18) ?><span><?= e(t('nav.categories')) ?></span>
+                </a>
             </li>
         </ul>
 

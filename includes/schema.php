@@ -20,6 +20,24 @@ function structura_migrations_table_statement(): string
 }
 
 /**
+ * CREATE-TABLE-Anweisung für Kategorien. Wird vom Installer und von der
+ * Schema-Ergänzung für bestehende Installationen verwendet.
+ */
+function structura_categories_table_statement(): string
+{
+    return "CREATE TABLE IF NOT EXISTS categories (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name VARCHAR(80) NOT NULL,
+            slug VARCHAR(120) NOT NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_categories_name (name),
+            UNIQUE KEY uq_categories_slug (slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+}
+
+/**
  * Liefert die CREATE-TABLE-Anweisungen in Ausführungsreihenfolge.
  *
  * @return list<string>
@@ -27,6 +45,8 @@ function structura_migrations_table_statement(): string
 function structura_schema_statements(): array
 {
     return [
+        structura_categories_table_statement(),
+
         "CREATE TABLE IF NOT EXISTS users (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             username VARCHAR(50) NOT NULL,
@@ -44,13 +64,16 @@ function structura_schema_statements(): array
             content MEDIUMTEXT NOT NULL,
             published TINYINT(1) NOT NULL DEFAULT 0,
             published_at DATETIME NULL DEFAULT NULL,
+            category_id INT UNSIGNED NULL DEFAULT NULL,
             created_at DATETIME NOT NULL,
             updated_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uq_posts_slug (slug),
             KEY idx_posts_published (published),
             KEY idx_posts_published_at (published_at),
-            KEY idx_posts_updated_at (updated_at)
+            KEY idx_posts_updated_at (updated_at),
+            KEY idx_posts_category (category_id),
+            CONSTRAINT fk_posts_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
         "CREATE TABLE IF NOT EXISTS settings (

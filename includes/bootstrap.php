@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('STRUCTURA_ROOT', dirname(__DIR__));
 define('STRUCTURA_INCLUDES', __DIR__);
-define('STRUCTURA_VERSION', '1.0.0');
+define('STRUCTURA_VERSION', '1.0.1');
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
@@ -18,6 +18,7 @@ require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/users.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/settings.php';
+require_once __DIR__ . '/categories.php';
 require_once __DIR__ . '/posts.php';
 require_once __DIR__ . '/template.php';
 require_once __DIR__ . '/icons.php';

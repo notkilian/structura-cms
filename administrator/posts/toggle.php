@@ -39,7 +39,13 @@ $status = post_string('status');
 if (!in_array($status, ['published', 'draft'], true)) {
     $status = '';
 }
+$category = filter_var($_POST['category'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+if ($category === false || $category === null) {
+    $category = '';
+} else {
+    $category = (string) $category;
+}
 
-$params = array_filter(['q' => trim($search), 'status' => $status], static fn (string $value): bool => $value !== '');
+$params = array_filter(['q' => trim($search), 'status' => $status, 'category' => $category], static fn (string $value): bool => $value !== '');
 $target = 'administrator/posts/' . ($params !== [] ? '?' . http_build_query($params) : '');
 redirect($target);

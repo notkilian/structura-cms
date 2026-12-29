@@ -9,6 +9,8 @@ if (!defined('STRUCTURA_ROOT')) {
 $pageTitle = $pageTitle ?? $siteTitle;
 $metaDescription = $metaDescription ?? '';
 $bodyClass = $bodyClass ?? '';
+$headerCategories = is_array($headerCategories ?? null) ? $headerCategories : [];
+$activeCategorySlug = is_string($activeCategorySlug ?? null) ? $activeCategorySlug : '';
 ?><!doctype html>
 <html lang="<?= e(language_html_code()) ?>">
 <head>
@@ -35,5 +37,20 @@ $bodyClass = $bodyClass ?? '';
                 <p class="site-tagline"><?= e($siteTagline) ?></p>
             <?php endif; ?>
         </div>
+        <?php if ($headerCategories !== []): ?>
+            <nav class="site-nav" aria-label="<?= e(t('nav.categories')) ?>">
+                <ul class="site-nav-list">
+                    <?php foreach ($headerCategories as $navCategory):
+                        $isActiveCategory = $activeCategorySlug !== '' && $activeCategorySlug === (string) $navCategory['slug'];
+                        $categoryCurrent = $isActiveCategory ? ($bodyClass === 'page-category' ? 'page' : 'true') : '';
+                        ?>
+                        <li>
+                            <a class="site-nav-link<?= $isActiveCategory ? ' is-active' : '' ?>"
+                               href="<?= e(category_url($navCategory)) ?>"<?= $categoryCurrent !== '' ? ' aria-current="' . e($categoryCurrent) . '"' : '' ?>><?= e($navCategory['name']) ?></a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+        <?php endif; ?>
     </div>
 </header>

@@ -12,11 +12,16 @@ if (!defined('STRUCTURA_ROOT')) {
 
 $publishedAt = (string) ($post['published_at'] ?? $post['created_at']);
 $paragraphs = text_paragraphs((string) $post['content']);
+$postCategory = null;
+if (!empty($post['category_id']) && is_array($categoriesById ?? null) && isset($categoriesById[(int) $post['category_id']])) {
+    $postCategory = $categoriesById[(int) $post['category_id']];
+}
+$activeCategorySlug = $postCategory !== null ? (string) $postCategory['slug'] : '';
 
 $pageTitle = $post['title'] . ' – ' . $siteTitle;
 $metaDescription = excerpt((string) $post['content'], 160) ?: $siteTagline;
 $bodyClass = 'page-post';
-require __DIR__ . '/header.php';
+require template_path('header');
 ?>
 <main id="main" class="site-main">
     <article class="post">
@@ -24,6 +29,9 @@ require __DIR__ . '/header.php';
             <p class="post-back">
                 <a href="<?= e(url('/')) ?>"><?= e(t('site.all_posts')) ?></a>
             </p>
+            <?php if ($postCategory !== null): ?>
+                <a class="post-category" href="<?= e(category_url($postCategory)) ?>"><?= e($postCategory['name']) ?></a>
+            <?php endif; ?>
             <h1 class="post-title"><?= e($post['title']) ?></h1>
             <time class="post-date" datetime="<?= e(substr($publishedAt, 0, 10)) ?>"><?= e(format_date_long($publishedAt)) ?></time>
         </header>
@@ -41,4 +49,4 @@ require __DIR__ . '/header.php';
         <a href="<?= e(url('/')) ?>"><?= e(t('site.all_posts')) ?></a>
     </nav>
 </main>
-<?php require __DIR__ . '/footer.php'; ?>
+<?php require template_path('footer'); ?>

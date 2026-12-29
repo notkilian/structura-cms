@@ -4,7 +4,7 @@
  * Reines Vanilla-JavaScript ohne Abhängigkeiten:
  * - Mobile-Navigation (Seitenleiste ein-/ausklappen)
  * - Schließen von Flash-Hinweisen
- * - Automatische Slug-Vorschau beim Erstellen eines Beitrags
+ * - Automatische Slug-Vorschau beim Erstellen eines Beitrags oder einer Kategorie
  */
 (function () {
     'use strict';
@@ -88,11 +88,15 @@
         });
     });
 
-    // Slug automatisch aus dem Titel vorschlagen (nur bei neuen Beiträgen)
-    var form = document.querySelector('form[data-slug-autofill]');
-    if (form) {
-        var titleInput = form.querySelector('#post-title');
-        var slugInput = form.querySelector('#post-slug');
+    // Slug automatisch aus dem Titel bzw. Namen vorschlagen (nur beim Erstellen)
+    var slugForms = document.querySelectorAll('form[data-slug-autofill]');
+    Array.prototype.forEach.call(slugForms, function (form) {
+        var titleInput = form.querySelector('[data-slug-source]') || form.querySelector('#post-title');
+        var slugInput = form.querySelector('[data-slug-target]') || form.querySelector('#post-slug');
+        var maxLength = parseInt(form.getAttribute('data-slug-max') || '200', 10);
+        if (!(maxLength > 0)) {
+            maxLength = 200;
+        }
 
         if (titleInput && slugInput) {
             var slugEdited = slugInput.value.trim() !== '';
@@ -113,7 +117,7 @@
                 return text
                     .replace(/[^a-z0-9]+/g, '-')
                     .replace(/^-+|-+$/g, '')
-                    .slice(0, 200)
+                    .slice(0, maxLength)
                     .replace(/-+$/g, '');
             };
 
@@ -127,5 +131,5 @@
                 }
             });
         }
-    }
+    });
 })();

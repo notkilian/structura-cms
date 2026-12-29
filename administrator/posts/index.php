@@ -12,8 +12,19 @@ if (mb_strlen($search, 'UTF-8') > 200) {
     $search = mb_substr($search, 0, 200, 'UTF-8');
 }
 
-$posts = posts_for_admin($search, $status);
-$hasFilter = $search !== '' || $status !== '';
+$categories = categories_all();
+$categoriesById = [];
+foreach ($categories as $category) {
+    $categoriesById[(int) $category['id']] = $category;
+}
+$categoryParam = query_string('category');
+$categoryId = ctype_digit($categoryParam) ? (int) $categoryParam : 0;
+if ($categoryId > 0 && !isset($categoriesById[$categoryId])) {
+    $categoryId = 0;
+}
+
+$posts = posts_for_admin($search, $status, $categoryId > 0 ? $categoryId : null);
+$hasFilter = $search !== '' || $status !== '' || $categoryId > 0;
 $count = count($posts);
 $countLabel = $hasFilter
     ? t_plural('posts.count_found', $count)
@@ -52,6 +63,15 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                 <option value="draft"<?= $status === 'draft' ? ' selected' : '' ?>><?= e(t('dashboard.stat_drafts')) ?></option>
             </select>
         </div>
+        <div class="toolbar-field">
+            <label class="sr-only" for="filter-category"><?= e(t('posts.filter_category_label')) ?></label>
+            <select class="form-control" id="filter-category" name="category">
+                <option value=""><?= e(t('categories.filter_all')) ?></option>
+                <?php foreach ($categories as $filterCategory): ?>
+                    <option value="<?= (int) $filterCategory['id'] ?>"<?= $categoryId === (int) $filterCategory['id'] ? ' selected' : '' ?>><?= e($filterCategory['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
         <button type="submit" class="btn btn-secondary"><?= e(t('posts.filter_submit')) ?></button>
         <?php if ($hasFilter): ?>
             <a class="btn btn-ghost" href="<?= e(url('administrator/posts/')) ?>"><?= e(t('posts.reset')) ?></a>
@@ -77,6 +97,7 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                 <thead>
                     <tr>
                         <th><?= e(t('table.title')) ?></th>
+                        <th><?= e(t('table.category')) ?></th>
                         <th><?= e(t('table.status')) ?></th>
                         <th><?= e(t('table.created')) ?></th>
                         <th><?= e(t('table.changed')) ?></th>
@@ -86,6 +107,7 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                 <tbody>
                     <?php foreach ($posts as $post):
                         $isPublished = (int) $post['published'] === 1;
+                        $postCategory = $post['category_id'] !== null ? ($categoriesById[(int) $post['category_id']] ?? null) : null;
                         $editUrl = url('administrator/posts/edit.php?id=' . (int) $post['id']);
                         $deleteUrl = url('administrator/posts/delete.php?id=' . (int) $post['id']);
                         ?>
@@ -93,6 +115,13 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                             <td class="cell-title">
                                 <a class="post-title-link" href="<?= e($editUrl) ?>"><?= e($post['title']) ?></a>
                                 <span class="post-slug"><?= e(url('beitrag/')) ?><?= e($post['slug']) ?></span>
+                            </td>
+                            <td class="cell-category">
+                                <?php if ($postCategory !== null): ?>
+                                    <a class="category-link" href="<?= e(url('administrator/posts/?category=' . (int) $postCategory['id'])) ?>"><?= e($postCategory['name']) ?></a>
+                                <?php else: ?>
+                                    <span class="cell-muted">–</span>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <span class="badge <?= $isPublished ? 'badge-published' : 'badge-draft' ?>"><?= e($isPublished ? t('status.published') : t('status.draft')) ?></span>
@@ -107,6 +136,7 @@ require STRUCTURA_INCLUDES . '/admin_header.php';
                                         <input type="hidden" name="id" value="<?= (int) $post['id'] ?>">
                                         <input type="hidden" name="q" value="<?= e($search) ?>">
                                         <input type="hidden" name="status" value="<?= e($status) ?>">
+                                        <input type="hidden" name="category" value="<?= $categoryId > 0 ? (int) $categoryId : '' ?>">
                                         <button type="submit" class="link-action link-action--button"><?= e($isPublished ? t('posts.action_unpublish') : t('posts.action_publish')) ?></button>
                                     </form>
                                     <a class="link-action link-action--danger" href="<?= e($deleteUrl) ?>"><?= e(t('posts.action_delete')) ?></a>

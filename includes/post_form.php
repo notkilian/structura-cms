@@ -19,12 +19,15 @@ if (!defined('STRUCTURA_ROOT')) {
 $isEdit = isset($post) && is_array($post);
 $fieldErrors = $fieldErrors ?? [];
 $errors = $errors ?? [];
+$categories = isset($categories) && is_array($categories) ? $categories : [];
 $titleError = $fieldErrors['title'] ?? null;
 $slugError = $fieldErrors['slug'] ?? null;
 $contentError = $fieldErrors['content'] ?? null;
 $statusError = $fieldErrors['published'] ?? null;
+$categoryError = $fieldErrors['category_id'] ?? null;
+$selectedCategory = (string) ($input['category_id'] ?? '');
 ?>
-<form class="post-form" method="post" action="<?= e($formAction) ?>" novalidate<?= $isEdit ? '' : ' data-slug-autofill' ?>>
+<form class="post-form" method="post" action="<?= e($formAction) ?>" novalidate<?= $isEdit ? '' : ' data-slug-autofill data-slug-max="' . POST_SLUG_MAX . '"' ?>>
     <?= csrf_field() ?>
     <div class="editor-layout">
         <div class="editor-main">
@@ -51,6 +54,7 @@ $statusError = $fieldErrors['published'] ?? null;
                             type="text" id="post-title" name="title"
                             value="<?= e($input['title']) ?>"
                             maxlength="<?= POST_TITLE_MAX ?>" required autocomplete="off"
+                            data-slug-source
                             <?= $titleError !== null ? 'aria-invalid="true" aria-describedby="post-title-error"' : 'aria-describedby="post-title-hint"' ?>
                         >
                         <?php if ($titleError !== null): ?>
@@ -69,6 +73,7 @@ $statusError = $fieldErrors['published'] ?? null;
                                 value="<?= e($input['slug']) ?>"
                                 maxlength="<?= POST_SLUG_MAX ?>" autocomplete="off" spellcheck="false"
                                 placeholder="<?= e(t('form.slug_placeholder')) ?>"
+                                data-slug-target
                                 <?= $slugError !== null ? 'aria-invalid="true" aria-describedby="post-slug-error"' : 'aria-describedby="post-slug-hint"' ?>
                             >
                         </div>
@@ -97,6 +102,33 @@ $statusError = $fieldErrors['published'] ?? null;
         </div>
 
         <aside class="editor-side">
+            <section class="panel">
+                <header class="panel-head">
+                    <h2 class="panel-title"><?= e(t('form.category')) ?></h2>
+                    <a class="panel-link" href="<?= e(url('administrator/categories/')) ?>"><?= e(t('form.category_manage')) ?></a>
+                </header>
+                <div class="panel-body">
+                    <div class="form-group form-group--last">
+                        <label class="sr-only" for="post-category"><?= e(t('form.category')) ?></label>
+                        <select
+                            class="form-control<?= $categoryError !== null ? ' is-invalid' : '' ?>"
+                            id="post-category" name="category_id"
+                            <?= $categoryError !== null ? 'aria-invalid="true" aria-describedby="post-category-error"' : 'aria-describedby="post-category-hint"' ?>
+                        >
+                            <option value=""><?= e(t('form.category_none')) ?></option>
+                            <?php foreach ($categories as $categoryOption): ?>
+                                <option value="<?= (int) $categoryOption['id'] ?>"<?= $selectedCategory === (string) (int) $categoryOption['id'] ? ' selected' : '' ?>><?= e($categoryOption['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ($categoryError !== null): ?>
+                            <p class="form-error" id="post-category-error"><?= e($categoryError) ?></p>
+                        <?php else: ?>
+                            <p class="form-hint" id="post-category-hint"><?= e(t('form.category_hint')) ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </section>
+
             <section class="panel">
                 <header class="panel-head">
                     <h2 class="panel-title"><?= e(t('form.publication')) ?></h2>
