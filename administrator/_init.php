@@ -21,7 +21,7 @@ if (!is_installed()) {
 }
 
 if (!defined('STRUCTURA_AUTH_PUBLIC') || STRUCTURA_AUTH_PUBLIC !== true) {
-    require_admin();
+    require_login();
 
     // Die Sprachumschaltung gibt es nur im angemeldeten Administrationsbereich.
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['lang'])) {

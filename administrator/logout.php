@@ -6,9 +6,9 @@ define('STRUCTURA_AUTH_PUBLIC', true);
 require __DIR__ . '/_init.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    redirect(current_admin() !== null ? 'administrator/' : 'administrator/login.php');
+    redirect(current_user() !== null ? 'administrator/' : 'administrator/login.php');
 }
 
 verify_csrf();
-logout_admin();
+logout_user();
 redirect('administrator/login.php?logged_out=1');

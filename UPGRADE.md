@@ -76,7 +76,7 @@ Nur Kern-Dateien werden übernommen:
 - `templates/default/` und `templates/.htaccess`
 - `public/` (komplett)
 
-Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
+Pflichtdateien: `upgrade.json`, `index.php`, `administrator/index.php`, `includes/bootstrap.php`, `includes/i18n.php`, `includes/users.php`, `includes/schema.php`, `includes/upgrade.php`, `includes/zip.php`.
 
 Nicht erlaubt und führen zur Ablehnung des ganzen Pakets:
 
@@ -109,7 +109,7 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 |---|---|---|
 | Konfiguration | `includes/config.php` | Wird vom Installer erzeugt. Enthält Datenbankzugang, `base_path`, aktives Template und Zeitzone. Steht in `.gitignore` und ist nie in einem Release-Paket. |
 | Eigenes Template | `templates/<eigener-name>/` | Eigenes Design, zum Beispiel `templates/site/`. In `includes/config.php` unter `app.template` eintragen. Der Name `default` ist dem Kern vorbehalten. |
-| Inhalte und Einstellungen | Datenbank | Beiträge, Administratorkonto, Website-Titel, Kurzbeschreibung und Website-Sprache (`settings.site_language`). |
+| Inhalte und Einstellungen | Datenbank | Beiträge, Benutzerkonten und Rollen, Website-Titel, Kurzbeschreibung und Website-Sprache (`settings.site_language`). |
 | Persönliche Sprachwahl | Browser-Cookie `structura_lang` | Gilt nur im Administrationsbereich. Die Umschaltung oben rechts erscheint nur nach der Anmeldung; die Sprachpakete selbst sind Kern-Dateien unter `includes/lang/`. |
 
 `templates/default/` ist Kern und wird bei einem Update ersetzt. Wer das Standarddesign anpassen will, kopiert es nach `templates/eigenname/` und stellt `app.template` auf `eigenname` um. Eigene Templates stehen in `.gitignore` und gelangen nicht versehentlich ins Kern-Repository oder in ein Release-Paket.
@@ -123,6 +123,8 @@ Kern-Dateien werden nicht angepasst. Eigene Anpassungen gehören in ein eigenes 
 - Leere Migrationen (nur Kommentare oder Leerraum) werden übersprungen und nicht protokolliert.
 - MySQL kann DDL-Anweisungen (`CREATE TABLE`, `ALTER TABLE`) nicht zurückrollen. Schreibe Migrationen daher möglichst wiederholbar, etwa mit `CREATE TABLE IF NOT EXISTS`. Schlägt eine Migration fehl, werden die Dateien der Installation aus der Sicherung wiederhergestellt; bereits ausgeführte Datenbankänderungen bleiben bestehen. Die Fehlermeldung in der Administration weist ausdrücklich darauf hin. In diesem Fall die Sicherung der Datenbank einspielen.
 - Die Tabelle `migrations` wird vom Installer angelegt und vor dem Ausführen von Migrationen zusätzlich per `CREATE TABLE IF NOT EXISTS` sichergestellt.
+- Upgrade-Pakete und Updates können nur von Administratoren hochgeladen und installiert werden. Redakteure erhalten auf der Updates-Seite die HTTP-Antwort 403.
+- Bestehende Installationen erhalten die Spalte `users.role` beim ersten Seitenaufruf automatisch (Standard `admin`) und zusätzlich über die idempotente Migration `20261229_0001_add_user_roles.sql`; das erneute Installieren der Kern-Dateien der Version 1.0.0 bleibt damit gefahrlos möglich.
 
 ## Manuelles Update
 

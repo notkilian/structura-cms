@@ -2,7 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Structura CMS – Sessions und Administrator-Authentifizierung
+ * Structura CMS – Sessions, Anmeldung und Rollenprüfung
+ *
+ * Jede angemeldete Person hat eine Rolle (admin oder editor). Die Rolle wird
+ * bei jeder Anfrage frisch aus der Datenbank gelesen, damit Änderungen sofort
+ * greifen. Seiten mit Administratorrechten rufen require_admin_user() auf.
  */
 
 /**
@@ -31,41 +35,93 @@ function structura_session_start(): void
 }
 
 /**
- * Liefert den aktuell angemeldeten Administrator oder null.
+ * Fingerabdruck des Passwort-Hashes für die Session. Ändert sich der Hash
+ * (z. B. nach Zurücksetzen des Passworts), werden ältere Sessions ungültig.
  */
-function current_admin(bool $refresh = false): ?array
+function auth_password_fingerprint(string $passwordHash): string
 {
-    static $admin = false;
+    return hash('sha256', $passwordHash);
+}
 
-    if ($refresh) {
-        $admin = false;
-    }
-    if ($admin !== false) {
-        return $admin;
-    }
-
-    $id = $_SESSION['admin_id'] ?? null;
-    if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
-        return $admin = null;
-    }
-
-    $stmt = db()->prepare('SELECT id, username, created_at FROM users WHERE id = ? LIMIT 1');
-    $stmt->execute([(int) $id]);
-    $row = $stmt->fetch();
-
-    if (!$row) {
-        unset($_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['login_time']);
-        return $admin = null;
-    }
-
-    $row['id'] = (int) $row['id'];
-    return $admin = $row;
+function auth_update_session_fingerprint(string $passwordHash): void
+{
+    $_SESSION['auth_fingerprint'] = auth_password_fingerprint($passwordHash);
 }
 
 /**
- * Prüft Benutzername und Passwort und meldet den Administrator an.
+ * Leert die Anmeldedaten der aktuellen Session.
  */
-function login_admin(string $username, string $password): bool
+function auth_clear_session_user(): void
+{
+    unset(
+        $_SESSION['user_id'],
+        $_SESSION['username'],
+        $_SESSION['login_time'],
+        $_SESSION['auth_fingerprint'],
+        $_SESSION['admin_id'],
+        $_SESSION['admin_username']
+    );
+}
+
+/**
+ * Liefert den aktuell angemeldeten Benutzer oder null.
+ *
+ * @return array{id: int, username: string, role: string, created_at: string}|null
+ */
+function current_user(bool $refresh = false): ?array
+{
+    static $user = false;
+
+    if ($refresh) {
+        $user = false;
+    }
+    if ($user !== false) {
+        return $user;
+    }
+
+    $id = $_SESSION['user_id'] ?? null;
+    if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
+        return $user = null;
+    }
+
+    try {
+        if (users_ensure_role_column()) {
+            $stmt = db()->prepare('SELECT id, username, role, password_hash, created_at FROM users WHERE id = ? LIMIT 1');
+        } else {
+            $stmt = db()->prepare('SELECT id, username, password_hash, created_at FROM users WHERE id = ? LIMIT 1');
+        }
+        $stmt->execute([(int) $id]);
+        $row = $stmt->fetch();
+    } catch (PDOException) {
+        $row = false;
+    }
+
+    if (!$row) {
+        auth_clear_session_user();
+        return $user = null;
+    }
+
+    $fingerprint = $_SESSION['auth_fingerprint'] ?? null;
+    if (!is_string($fingerprint) || $fingerprint === ''
+        || !hash_equals(auth_password_fingerprint((string) $row['password_hash']), $fingerprint)) {
+        auth_clear_session_user();
+        return $user = null;
+    }
+
+    $user = [
+        'id' => (int) $row['id'],
+        'username' => (string) $row['username'],
+        'role' => array_key_exists('role', $row) ? users_normalize_role((string) $row['role']) : USER_ROLE_ADMIN,
+        'created_at' => (string) $row['created_at'],
+    ];
+
+    return $user;
+}
+
+/**
+ * Prüft Benutzername und Passwort und meldet die Person an.
+ */
+function login_user(string $username, string $password): bool
 {
     $stmt = db()->prepare('SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1');
     $stmt->execute([$username]);
@@ -75,28 +131,31 @@ function login_admin(string $username, string $password): bool
         return false;
     }
 
+    $hash = (string) $user['password_hash'];
+
     // Hash-Verfahren aktualisieren, falls PHP inzwischen einen neueren Standard nutzt.
-    if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
-        $newHash = password_hash($password, PASSWORD_DEFAULT);
+    if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
         $update = db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
-        $update->execute([$newHash, (int) $user['id']]);
+        $update->execute([$hash, (int) $user['id']]);
     }
 
     session_regenerate_id(true);
     unset($_SESSION['csrf_token']);
 
-    $_SESSION['admin_id'] = (int) $user['id'];
-    $_SESSION['admin_username'] = (string) $user['username'];
+    $_SESSION['user_id'] = (int) $user['id'];
+    $_SESSION['username'] = (string) $user['username'];
     $_SESSION['login_time'] = time();
+    $_SESSION['auth_fingerprint'] = auth_password_fingerprint($hash);
 
-    current_admin(true);
+    current_user(true);
     return true;
 }
 
 /**
- * Beendet die Administrator-Session vollständig.
+ * Beendet die Benutzer-Session vollständig.
  */
-function logout_admin(): void
+function logout_user(): void
 {
     $_SESSION = [];
 
@@ -115,12 +174,61 @@ function logout_admin(): void
     session_destroy();
 }
 
+function is_admin_user(?array $user = null): bool
+{
+    $user = $user ?? current_user();
+    return $user !== null && ($user['role'] ?? '') === USER_ROLE_ADMIN;
+}
+
 /**
  * Schützt eine Administrationsseite: nicht angemeldete Besucher werden zum Login geleitet.
  */
-function require_admin(): void
+function require_login(): void
 {
-    if (current_admin() === null) {
+    if (current_user() === null) {
         redirect('administrator/login.php');
+    }
+}
+
+/**
+ * Zeigt die 403-Seite im Administrationslayout mit Rückweg zum Dashboard.
+ */
+function render_admin_forbidden(): never
+{
+    http_response_code(403);
+    if (!headers_sent()) {
+        header('Content-Type: text/html; charset=UTF-8');
+    }
+
+    $pageTitle = t('error.forbidden_title');
+    $topbarTitle = $pageTitle;
+    $activeNav = '';
+    require STRUCTURA_INCLUDES . '/admin_header.php';
+    ?>
+    <div class="page-head">
+        <div class="page-head-text">
+            <h1><?= e(t('error.forbidden_title')) ?></h1>
+            <p class="page-lead"><?= e(t('error.forbidden_message')) ?></p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-primary" href="<?= e(url('administrator/')) ?>"><?= svg_icon('arrow-left', 15) ?><?= e(t('nav.dashboard')) ?></a>
+        </div>
+    </div>
+    <?php
+    require STRUCTURA_INCLUDES . '/admin_footer.php';
+    exit;
+}
+
+/**
+ * Schützt Seiten, die nur Administratoren nutzen dürfen (Benutzer, Einstellungen, Updates).
+ */
+function require_admin_user(): void
+{
+    $user = current_user();
+    if ($user === null) {
+        redirect('administrator/login.php');
+    }
+    if (!is_admin_user($user)) {
+        render_admin_forbidden();
     }
 }

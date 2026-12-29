@@ -1343,6 +1343,28 @@ code {
     border-color: #eec4bf;
 }
 
+.badge-role-admin {
+    color: var(--blue-700);
+    background: var(--blue-50);
+    border-color: #c3d6f2;
+}
+
+.badge-role-editor {
+    color: var(--violet-700);
+    background: var(--violet-50);
+    border-color: #d8cdf0;
+}
+
+.topbar-user-role {
+    height: 20px;
+    padding: 0 6px;
+    font-size: 10.5px;
+}
+
+.topbar-user-role::before {
+    display: none;
+}
+
 /* Leerer Zustand */
 .empty-state {
     display: flex;
@@ -2211,7 +2233,8 @@ textarea.form-control {
         padding: 0 14px;
     }
 
-    .topbar-user-name {
+    .topbar-user-name,
+    .topbar-user-role {
         display: none;
     }
 

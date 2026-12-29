@@ -1,6 +1,6 @@
 # Structura CMS
 
-Structura ist ein schlankes Content-Management-System in klassischem PHP. Es besteht aus einem öffentlichen Frontend, einem geschützten Administrationsbereich unter `/administrator` und einer gemeinsamen MySQL- bzw. MariaDB-Datenbank. Die erste Version konzentriert sich auf einen stabilen Kern: Administrator-Login, Beitragsverwaltung, die Anzeige veröffentlichter Beiträge und eine mehrsprachige Oberfläche auf Deutsch, Englisch, Französisch, Spanisch und Chinesisch.
+Structura ist ein schlankes Content-Management-System in klassischem PHP. Es besteht aus einem öffentlichen Frontend, einem geschützten Administrationsbereich unter `/administrator` und einer gemeinsamen MySQL- bzw. MariaDB-Datenbank. Die erste Version konzentriert sich auf einen stabilen Kern: Anmeldung mit Rollen (Administrator und Redakteur), Benutzerverwaltung im Administrationsbereich, Beitragsverwaltung, die Anzeige veröffentlichter Beiträge und eine mehrsprachige Oberfläche auf Deutsch, Englisch, Französisch, Spanisch und Chinesisch.
 
 Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager verwendet.
 
@@ -17,14 +17,15 @@ Es werden keine Frameworks, kein Build-Prozess und kein JavaScript-Paketmanager 
 
 **Administration (`/administrator`)**
 
-- Anmeldung mit Benutzername und Passwort, Logout, geschützte Seiten. Nicht angemeldete Aufrufe werden zum Login umgeleitet.
+- Anmeldung mit Benutzername und Passwort, Logout, geschützte Seiten. Nicht angemeldete Aufrufe werden zum Login umgeleitet. Jedes Konto hat eine Rolle: Administratoren verwalten Benutzer, Einstellungen und Updates; Redakteure bearbeiten Beiträge und ihr eigenes Konto.
 - Dashboard mit Kennzahlen aus der Datenbank (Beiträge gesamt, veröffentlicht, Entwürfe), zuletzt bearbeiteten Beiträgen, Schnellzugriffen und Website-Status.
 - Beitragsverwaltung: Übersicht mit Suche nach Titel, Filter nach Status (alle, veröffentlicht, Entwürfe), Schnellwechsel zwischen Entwurf und veröffentlicht.
 - Beitrag erstellen und bearbeiten: Titel (Pflichtfeld), Inhalt (Textarea), Slug (wird automatisch aus dem Titel erzeugt und auf Eindeutigkeit geprüft), Status (Entwurf oder veröffentlicht). Erstellt- und Geändert-Datum werden automatisch gesetzt.
 - Beitrag löschen mit vorgeschalteter Bestätigungsseite (Sicherheitsabfrage). Gelöscht wird erst nach Bestätigung per POST.
-- Benutzer: Übersicht des Administratorkontos und Passwortänderung mit Abfrage des aktuellen Passworts.
-- Einstellungen: Website-Titel, Kurzbeschreibung und Standardsprache der Website bearbeiten, Systeminformationen anzeigen.
-- Updates: Upgrade-Paket (Zip) hochladen, prüfen lassen und installieren. Die Kern-Dateien werden gesichert und überschrieben; SQL-Migrationen aus dem Paket werden ausgeführt und protokolliert. Bei einem Fehler werden die Dateien wiederhergestellt.
+- Benutzer (nur Administratoren): Benutzerkonten erstellen, bearbeiten und löschen, Rolle (Administrator oder Redakteur) vergeben. Benutzerkonten können ausschließlich hier im Administrationsbereich erstellt werden; es gibt keine öffentliche Registrierung. Der letzte Administrator und das eigene Konto sind vor Löschen und Herabstufen geschützt; die eigene Rolle ist nicht änderbar.
+- Mein Konto (alle angemeldeten Rollen): eigene Kontodaten anzeigen und das eigene Passwort mit Abfrage des aktuellen Passworts ändern.
+- Einstellungen (nur Administratoren): Website-Titel, Kurzbeschreibung und Standardsprache der Website bearbeiten, Systeminformationen anzeigen.
+- Updates (nur Administratoren): Upgrade-Paket (Zip) hochladen, prüfen lassen und installieren. Die Kern-Dateien werden gesichert und überschrieben; SQL-Migrationen aus dem Paket werden ausgeführt und protokolliert. Bei einem Fehler werden die Dateien wiederhergestellt. Redakteure haben keinen Zugriff auf Updates, Einstellungen und Benutzerverwaltung (HTTP 403).
 - Sprachumschaltung oben rechts in der oberen Leiste – nur im angemeldeten Administrationsbereich. Die gewählte Sprache gilt für die Oberfläche in diesem Browser (Cookie) und ändert nicht die Website-Sprache.
 - Eigenständiges, ruhiges Design mit dunkelmariner Seitenleiste, blauer Aktionsfarbe, hellem Blau für aktive Navigation, Grün für veröffentlichte Beiträge und Erfolge, Orange für Entwürfe und Hinweise, Violett für Systembereiche und Türkis für Informationsbereiche. Die Farben haben feste Funktionen und werden über CSS-Variablen gesteuert.
 
@@ -104,7 +105,7 @@ Die vollständigen Regeln, das Paketformat und die Update-Schritte stehen in [UP
 
 Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PREPARES` ist deaktiviert.
 
-**users**: `id`, `username` (eindeutig), `password_hash`, `created_at`
+**users**: `id`, `username` (eindeutig), `password_hash`, `role` (`admin` oder `editor`, Standard `admin`), `created_at`
 
 **posts**: `id`, `title`, `slug` (eindeutig), `content`, `published`, `published_at`, `created_at`, `updated_at`. `published_at` speichert das Veröffentlichungsdatum für die Anzeige im Frontend; es wird beim Veröffentlichen gesetzt und beim Zurückziehen auf Entwurf geleert. Indizes liegen auf `published`, `published_at` und `updated_at`.
 
@@ -112,15 +113,15 @@ Alle Zugriffe erfolgen über PDO mit Prepared Statements, `PDO::ATTR_EMULATE_PRE
 
 **migrations**: `filename` (Primärschlüssel), `checksum` (SHA-256), `applied_at`. Protokolliert jede ausgeführte SQL-Migration aus Upgrade-Paketen.
 
-Die Tabellen sind so angelegt, dass spätere Erweiterungen (Kategorien mit Fremdschlüsseln auf `posts`, Rollen, weitere Inhaltstypen) möglich sind.
+Die Tabellen sind so angelegt, dass spätere Erweiterungen (Kategorien mit Fremdschlüsseln auf `posts`, weitere Inhaltstypen) möglich sind. Bestehende Installationen ohne Spalte `users.role` erhalten sie automatisch als `admin`; die Migration `migrations/20261229_0001_add_user_roles.sql` ist idempotent und Teil des Upgrade-Pakets.
 
 ## Sicherheit
 
 - Passwörter werden ausschließlich mit `password_hash()` gespeichert und mit `password_verify()` geprüft.
-- Alle schreibenden Formulare (Login, Beiträge, Löschen, Statuswechsel, Passwort, Einstellungen, Upgrade-Upload, Installer) sind durch CSRF-Tokens geschützt. Ungültige Tokens werden abgewiesen.
+- Alle schreibenden Formulare (Login, Beiträge, Löschen, Statuswechsel, Benutzer, eigenes Passwort, Einstellungen, Upgrade-Upload, Installer) sind durch CSRF-Tokens geschützt. Ungültige Tokens werden abgewiesen.
 - Upgrade-Pakete werden vor dem Entpacken geprüft: genau ein Wurzelordner, keine Pfadwechsel oder Symlinks, nur Kern-Dateien (kein `includes/config.php`, keine eigenen Templates), Manifest und Version müssen passen, Größengrenzen werden eingehalten.
-- Sessions nutzen `use_strict_mode`, `use_only_cookies`, `HttpOnly`, `SameSite=Lax` und `secure`, wenn HTTPS aktiv ist. Nach Login, Passwortänderung und Installation wird die Session-ID erneuert (`session_regenerate_id`).
-- Zugriffskontrolle: Die Anmeldepflicht wird zentral in `administrator/_init.php` erzwungen. Nur Login und Logout sind ausdrücklich öffentlich.
+- Sessions nutzen `use_strict_mode`, `use_only_cookies`, `HttpOnly`, `SameSite=Lax` und `secure`, wenn HTTPS aktiv ist. Nach Login, Passwortänderung und Installation wird die Session-ID erneuert (`session_regenerate_id`). Die Session ist an einen Fingerabdruck des Passwort-Hashes gebunden; eine Passwortänderung macht ältere Sessions desselben Kontos ungültig.
+- Zugriffskontrolle: Die Anmeldepflicht wird zentral in `administrator/_init.php` erzwungen. Nur Login und Logout sind ausdrücklich öffentlich. Benutzerverwaltung, Einstellungen und Updates prüfen zusätzlich `require_admin_user()` (HTTP 403 für Redakteure); die Rolle wird bei jeder Anfrage frisch aus der Datenbank gelesen. Benutzerkonten werden ausschließlich im Administrationsbereich erstellt, es gibt keine öffentliche Registrierung.
 - Eingaben werden serverseitig validiert und normalisiert. Slugs erlauben nur Kleinbuchstaben, Zahlen und Bindestriche und sind eindeutig.
 - Sämtliche Ausgaben werden mit `htmlspecialchars()` maskiert.
 - Sicherheits-Header werden zentral gesetzt: `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`.
@@ -136,15 +137,17 @@ structura/
 │   ├── logout.php           Abmeldung (POST mit CSRF-Schutz)
 │   ├── _init.php            gemeinsamer Start der Admin-Seiten
 │   ├── posts/               index.php, create.php, edit.php, delete.php, toggle.php
-│   ├── users/index.php      Administratorkonto und Passwortänderung
-│   ├── settings/index.php   Website-Einstellungen
+│   ├── users/               index.php, create.php, edit.php, delete.php (nur Administratoren)
+│   ├── profile/index.php    Mein Konto und Passwortänderung
+│   ├── settings/index.php   Website-Einstellungen (nur Administratoren)
 │   ├── updates/index.php    Upgrade per Paket-Upload und SQL-Migrationen
 │   └── assets/              admin.css, admin.js, Schriften
 ├── includes/
 │   ├── bootstrap.php        gemeinsamer Bootstrap
 │   ├── config.php           vom Installer erzeugt (nicht im Repository)
 │   ├── database.php         PDO-Verbindung
-│   ├── auth.php             Session und Anmeldung
+│   ├── auth.php             Session, Anmeldung und Rollenprüfung
+│   ├── users.php            Benutzerkonten, Rollen und Validierung
 │   ├── functions.php        Helfer (URLs, Escaping, CSRF, Slugs, Datum)
 │   ├── i18n.php             Sprachen, Sprachumschaltung, Übersetzungsfunktionen
 │   ├── lang/                Sprachpakete de.php, en.php, fr.php, es.php, zh.php
@@ -160,7 +163,7 @@ structura/
 ├── templates/
 │   ├── .htaccess
 │   └── default/             index.php, post.php, 404.php, header.php, footer.php, style.css, Schriften
-├── migrations/              SQL-Migrationen (README.md, *.sql je Release)
+├── migrations/              SQL-Migrationen (README.md, *.sql je Release, u. a. Benutzerrollen)
 ├── public/assets/images/    favicon.svg
 ├── index.php                öffentliches Frontend
 ├── install.php              Installationsassistent
@@ -173,6 +176,6 @@ structura/
 ## Hinweise zum Umfang der ersten Version
 
 - **Kategorien** sind laut Konzept erst für eine spätere Version vorgesehen. Der Eintrag in der Seitenleiste ist deshalb sichtbar, aber deaktiviert und als „Bald“ markiert. Es gibt keine Kategorien-Tabellen oder Platzhalterseiten.
-- **Benutzer** arbeitet mit dem einzelnen Administratorkonto. Mehrere Benutzer und Rollen folgen später.
-- Die obere Leiste enthält bereits den Bereich für den angemeldeten Benutzer und die Abmeldung. Ein Benachrichtigungsbereich kann dort später ergänzt werden.
+- **Benutzer und Rollen** umfassen Administratoren und Redakteure. Konten werden ausschließlich im Administrationsbereich erstellt; eine öffentliche Registrierung gibt es nicht. Administratoren verwalten Benutzer, Einstellungen und Updates, Redakteure bearbeiten Beiträge und ihr eigenes Konto.
+- Die obere Leiste zeigt den angemeldeten Benutzer mit Rollen-Kennzeichnung sowie die Abmeldung; das eigene Konto mit Passwortänderung liegt unter „Mein Konto“. Ein Benachrichtigungsbereich kann dort später ergänzt werden.
 - Die Schriften IBM Plex Sans, IBM Plex Mono und Source Serif 4 stehen unter der SIL Open Font License und werden lokal ausgeliefert; es werden keine externen Ressourcen geladen.

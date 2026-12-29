@@ -5,7 +5,7 @@ define('STRUCTURA_AUTH_PUBLIC', true);
 
 require __DIR__ . '/_init.php';
 
-if (current_admin() !== null) {
+if (current_user() !== null) {
     redirect('administrator/');
 }
 
@@ -21,7 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if ($username === '' || $password === '') {
         $errors[] = t('login.error_required');
-    } elseif (login_admin($username, $password)) {
+    } elseif (login_user($username, $password)) {
         flash('success', t('flash.welcome', ['username' => $username]));
         redirect('administrator/');
     } else {

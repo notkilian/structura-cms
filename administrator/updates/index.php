@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/_init.php';
+require_admin_user();
 
 $error = null;
 $uploadLimit = upgrade_upload_limit_bytes();

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/_init.php';
+require_admin_user();
 
 $storedLanguage = setting('site_language', 'de');
 if (!is_valid_language($storedLanguage)) {
